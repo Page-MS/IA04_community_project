@@ -6,18 +6,18 @@ type CellInterface interface {
 	// Public facing methods
 	GetX() int
 	GetY() int
-	GetBuilding() *simulation.BuildingType
+	GetBuilding() *simulation.Building
 	GetAgentsOnCell() []*simulation.Agent
 	// Internal methods (used by grid package)
 	newCell(x, y int) Cell
-	setBuilding(building *simulation.BuildingType)
+	setBuilding(building *simulation.Building)
 	addAgent(agent *simulation.Agent)
 	removeAgent(agent *simulation.Agent)
 }
 
 type Cell struct {
 	// Current building on the cell, nil if none
-	Building *simulation.BuildingType
+	Building *simulation.Building
 	// X and Y coordinates of the cell in the grid
 	x int
 	y int
@@ -33,7 +33,7 @@ func (c *Cell) GetY() int {
 	return c.y
 }
 
-func (c *Cell) GetBuilding() *simulation.BuildingType {
+func (c *Cell) GetBuilding() *simulation.Building {
 	return c.Building
 }
 
@@ -41,7 +41,7 @@ func (c *Cell) GetAgentsOnCell() []*simulation.Agent {
 	return c.AgentsOnCell
 }
 
-func (c *Cell) setBuilding(building *simulation.BuildingType) {
+func (c *Cell) setBuilding(building *simulation.Building) {
 	c.Building = building
 }
 

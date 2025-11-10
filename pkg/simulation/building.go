@@ -11,6 +11,10 @@ const (
 
 type Stat string
 
+type Building struct {
+	Type BuildingType
+}
+
 // Building stats
 const (
 	StatNoise        Stat = "noise"
