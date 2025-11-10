@@ -1,5 +1,10 @@
 package simulation
 
+import (
+	"fmt"
+	"math/rand"
+)
+
 type AgentInt interface {
 	Percept(e *EnvironnementForAgent)
 	Decide()
@@ -15,6 +20,20 @@ type Agent struct {
 
 func (a *Agent) Percept(e *EnvironnementForAgent) {}
 
-func (a *Agent) Decide() {}
+func (a *Agent) computeProbabilityToMakeAnObjection(proposition Proposition) float64 {
+	return 0
+}
+
+func (a *Agent) emitObjection() {}
+
+func (a *Agent) Decide() {
+	var proposition = Proposition{1, "School", 0}
+	var probabilityToMakeAnObjection = a.computeProbabilityToMakeAnObjection(proposition)
+	var tirage = rand.Float64()
+	if tirage > probabilityToMakeAnObjection {
+		fmt.Printf("Objection emited by %s", a.Id)
+		a.emitObjection()
+	}
+}
 
 func (a *Agent) Act(e *EnvironnementForAgent) {}
