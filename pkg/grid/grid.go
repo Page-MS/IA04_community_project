@@ -1,6 +1,9 @@
 package grid
 
-import "IA04/simulation/pkg/common"
+import (
+	"IA04/simulation/pkg/common"
+	"encoding/json"
+)
 
 type GridInterface interface {
 	Width() int
@@ -11,6 +14,8 @@ type GridInterface interface {
 	AddBuildingToCell(x, y int, building *common.Building) bool
 	RemoveBuildingFromCell(x, y int) bool
 	MoveAgent(agent *common.Agent, fromX, fromY, toX, toY int) bool
+	String() string
+	MarshalJSON() ([]byte, error)
 }
 
 // Grid represents a 2D grid of cells.
@@ -95,6 +100,20 @@ func (g *Grid) String() string {
 		result += "\n"
 	}
 	return result
+}
+
+func (g *Grid) MarshalJSON() ([]byte, error) {
+	gridJSON := struct {
+		Width  int      `json:"width"`
+		Height int      `json:"height"`
+		Cells  [][]Cell `json:"cells"`
+	}{
+		Width:  g.width,
+		Height: g.height,
+		Cells:  g.cells,
+	}
+	jsonBytes, _ := json.Marshal(gridJSON)
+	return jsonBytes, nil
 }
 
 func NewGrid(width, height int) Grid {
