@@ -1,28 +1,30 @@
 package grid
 
-import "IA04/simulation/pkg/simulation"
+import (
+	"IA04/simulation/pkg/common"
+)
 
 type CellInterface interface {
 	// Public facing methods
 	GetX() int
 	GetY() int
-	GetBuilding() *simulation.Building
-	GetAgentsOnCell() []*simulation.Agent
+	GetBuilding() *common.Building
+	GetAgentsOnCell() []*common.Agent
 	// Internal methods (used by grid package)
 	newCell(x, y int) Cell
-	setBuilding(building *simulation.Building)
-	addAgent(agent *simulation.Agent)
-	removeAgent(agent *simulation.Agent)
+	setBuilding(building *common.Building)
+	addAgent(agent *common.Agent)
+	removeAgent(agent *common.Agent)
 }
 
 type Cell struct {
 	// Current building on the cell, nil if none
-	Building *simulation.Building
+	Building *common.Building
 	// X and Y coordinates of the cell in the grid
 	x int
 	y int
 	// Agents currently on the cell, empty if none
-	AgentsOnCell []*simulation.Agent
+	AgentsOnCell []*common.Agent
 }
 
 func (c *Cell) GetX() int {
@@ -33,23 +35,23 @@ func (c *Cell) GetY() int {
 	return c.y
 }
 
-func (c *Cell) GetBuilding() *simulation.Building {
+func (c *Cell) GetBuilding() *common.Building {
 	return c.Building
 }
 
-func (c *Cell) GetAgentsOnCell() []*simulation.Agent {
+func (c *Cell) GetAgentsOnCell() []*common.Agent {
 	return c.AgentsOnCell
 }
 
-func (c *Cell) setBuilding(building *simulation.Building) {
+func (c *Cell) setBuilding(building *common.Building) {
 	c.Building = building
 }
 
-func (c *Cell) addAgent(agent *simulation.Agent) {
+func (c *Cell) addAgent(agent *common.Agent) {
 	c.AgentsOnCell = append(c.AgentsOnCell, agent)
 }
 
-func (c *Cell) removeAgent(agent *simulation.Agent) {
+func (c *Cell) removeAgent(agent *common.Agent) {
 	for i, a := range c.AgentsOnCell {
 		if a == agent {
 			c.AgentsOnCell = append(c.AgentsOnCell[:i], c.AgentsOnCell[i+1:]...)
@@ -63,6 +65,6 @@ func newCell(x, y int) Cell {
 		Building:     nil,
 		x:            x,
 		y:            y,
-		AgentsOnCell: []*simulation.Agent{},
+		AgentsOnCell: []*common.Agent{},
 	}
 }

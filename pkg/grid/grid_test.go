@@ -1,7 +1,7 @@
 package grid
 
 import (
-	"IA04/simulation/pkg/simulation"
+	"IA04/simulation/pkg/common"
 	"testing"
 )
 
@@ -60,7 +60,7 @@ func TestGridOutOfBounds(t *testing.T) {
 }
 func TestAddAgentToCell(t *testing.T) {
 	grid := NewGrid(4, 4)
-	agent := &simulation.Agent{Id: simulation.AgentId("agent1")}
+	agent := &common.Agent{Id: common.AgentId("agent1")}
 
 	ok := grid.AddAgentToCell(1, 1, agent)
 	if !ok {
@@ -74,7 +74,7 @@ func TestAddAgentToCell(t *testing.T) {
 
 func TestRemoveAgentFromCell(t *testing.T) {
 	grid := NewGrid(4, 4)
-	agent := &simulation.Agent{Id: simulation.AgentId("agent1")}
+	agent := &common.Agent{Id: common.AgentId("agent1")}
 
 	grid.AddAgentToCell(1, 1, agent)
 	ok := grid.RemoveAgentFromCell(1, 1, agent)
@@ -89,7 +89,7 @@ func TestRemoveAgentFromCell(t *testing.T) {
 
 func TestMoveAgentBetweenCells(t *testing.T) {
 	grid := NewGrid(4, 4)
-	agent := &simulation.Agent{Id: simulation.AgentId("agent1")}
+	agent := &common.Agent{Id: common.AgentId("agent1")}
 
 	grid.AddAgentToCell(0, 0, agent)
 	ok := grid.MoveAgent(agent, 0, 0, 1, 1)
@@ -108,7 +108,7 @@ func TestMoveAgentBetweenCells(t *testing.T) {
 
 func TestAddBuildingToCell(t *testing.T) {
 	grid := NewGrid(4, 4)
-	building := &simulation.Building{Type: simulation.BuildingTypeSchool}
+	building := &common.Building{Type: common.BuildingTypeSchool}
 
 	ok := grid.AddBuildingToCell(2, 2, building)
 	if !ok {
@@ -122,7 +122,7 @@ func TestAddBuildingToCell(t *testing.T) {
 
 func TestRemoveBuildingFromCell(t *testing.T) {
 	grid := NewGrid(4, 4)
-	building := &simulation.Building{Type: simulation.BuildingTypeSchool}
+	building := &common.Building{Type: common.BuildingTypeSchool}
 
 	grid.AddBuildingToCell(2, 2, building)
 	ok := grid.RemoveBuildingFromCell(2, 2)

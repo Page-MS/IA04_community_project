@@ -1,4 +1,4 @@
-package simulation
+package common
 
 // * BuildingType represents different types of buildings in the simulation.
 type BuildingType string

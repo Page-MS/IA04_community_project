@@ -1,4 +1,11 @@
-package simulation
+package common
+
+// Represents the environment as perceived by an agent
+type EnvironnementForAgent interface {
+	Do()
+	GetAllAgents() []*Agent
+	Move(agent *Agent, toX, toY int) bool
+}
 
 type AgentInt interface {
 	Percept(e *EnvironnementForAgent)

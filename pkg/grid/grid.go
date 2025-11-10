@@ -1,16 +1,16 @@
 package grid
 
-import "IA04/simulation/pkg/simulation"
+import "IA04/simulation/pkg/common"
 
 type GridInterface interface {
 	Width() int
 	Height() int
 	GetCell(x, y int) Cell
-	AddAgentToCell(x, y int, agent *simulation.Agent)
-	RemoveAgentFromCell(x, y int, agent *simulation.Agent)
-	AddBuildingToCell(x, y int, building *simulation.BuildingType)
+	AddAgentToCell(x, y int, agent *common.Agent)
+	RemoveAgentFromCell(x, y int, agent *common.Agent)
+	AddBuildingToCell(x, y int, building *common.BuildingType)
 	RemoveBuildingFromCell(x, y int)
-	MoveAgent(agent *simulation.Agent, fromX, fromY, toX, toY int)
+	MoveAgent(agent *common.Agent, fromX, fromY, toX, toY int)
 }
 
 // Grid represents a 2D grid of cells.
@@ -42,8 +42,7 @@ func (g *Grid) GetCell(x, y int) (cell Cell, ok bool) {
 }
 
 // TODO: check duplicate
-// TODO: check out of bounds
-func (g *Grid) AddAgentToCell(x, y int, agent *simulation.Agent) (ok bool) {
+func (g *Grid) AddAgentToCell(x, y int, agent *common.Agent) (ok bool) {
 	if !g.validateCoordinates(x, y) {
 		return false
 	}
@@ -51,7 +50,8 @@ func (g *Grid) AddAgentToCell(x, y int, agent *simulation.Agent) (ok bool) {
 	return true
 }
 
-func (g *Grid) RemoveAgentFromCell(x, y int, agent *simulation.Agent) (ok bool) {
+// TODO: handle agent not found
+func (g *Grid) RemoveAgentFromCell(x, y int, agent *common.Agent) (ok bool) {
 	if !g.validateCoordinates(x, y) {
 		return false
 	}
@@ -59,7 +59,7 @@ func (g *Grid) RemoveAgentFromCell(x, y int, agent *simulation.Agent) (ok bool) 
 	return true
 }
 
-func (g *Grid) AddBuildingToCell(x, y int, building *simulation.Building) (ok bool) {
+func (g *Grid) AddBuildingToCell(x, y int, building *common.Building) (ok bool) {
 	if !g.validateCoordinates(x, y) {
 		return false
 	}
@@ -75,7 +75,7 @@ func (g *Grid) RemoveBuildingFromCell(x, y int) (ok bool) {
 	return true
 }
 
-func (g *Grid) MoveAgent(agent *simulation.Agent, fromX, fromY, toX, toY int) (ok bool) {
+func (g *Grid) MoveAgent(agent *common.Agent, fromX, fromY, toX, toY int) (ok bool) {
 	ok = g.RemoveAgentFromCell(fromX, fromY, agent)
 	ok = ok && g.AddAgentToCell(toX, toY, agent)
 	return
