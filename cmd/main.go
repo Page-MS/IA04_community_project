@@ -6,5 +6,5 @@ import (
 )
 
 func main() {
-	fmt.Println("Hello World 1")
+	fmt.Println("Hello World 2")
 }
