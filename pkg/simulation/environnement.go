@@ -38,7 +38,7 @@ func (e *Environnement) RemoveAgent(agent *Agent) {
 
 // Get an agent by its ID
 // TODO: manage not found case
-func (e *Environnement) GetAgentById(id string) *Agent {
+func (e *Environnement) GetAgentById(id AgentId) *Agent {
 	for _, a := range e.Agents {
 		if a.Id == id {
 			return a

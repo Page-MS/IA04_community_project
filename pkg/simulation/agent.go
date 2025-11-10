@@ -6,8 +6,10 @@ type AgentInt interface {
 	Act(e *EnvironnementForAgent)
 }
 
+type AgentId string
+
 type Agent struct {
-	Id     string
+	Id     AgentId
 	Name   string
 	Traits []Trait
 	Mood   Mood
