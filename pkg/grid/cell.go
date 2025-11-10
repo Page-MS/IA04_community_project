@@ -60,6 +60,17 @@ func (c *Cell) removeAgent(agent *common.Agent) {
 	}
 }
 
+// String representation of the cell for debugging
+func (c *Cell) String() string {
+	if c.Building != nil {
+		return "B"
+	} else if len(c.AgentsOnCell) > 0 {
+		return "A"
+	} else {
+		return "."
+	}
+}
+
 func newCell(x, y int) Cell {
 	return Cell{
 		Building:     nil,
