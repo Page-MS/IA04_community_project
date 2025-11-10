@@ -55,3 +55,12 @@ func (e *Environnement) GetAllAgents() []*common.Agent {
 }
 
 func (e *Environnement) Do() {}
+
+func NewEnvironnement(width, height int) *Environnement {
+	g := grid.NewGrid(width, height)
+	return &Environnement{
+		Grid:      &g,
+		Agents:    []*common.Agent{},
+		Buildings: []*common.Building{},
+	}
+}
