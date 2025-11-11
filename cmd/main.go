@@ -1,36 +1,37 @@
 package main
 
 import (
-	"IA04/simulation/pkg/common"
+	com "IA04/simulation/pkg/common"
 	"IA04/simulation/pkg/front"
-	"IA04/simulation/pkg/simulation"
+	sim "IA04/simulation/pkg/simulation"
 	"fmt"
 )
 
 func main() {
-	simulation := simulation.NewSimulation(5, 5)
+	simulation := sim.NewSimulation(5, 5)
 
-	agt1 := common.Agent{
+	agt1 := com.Agent{
 		Id:     "agent_1",
 		Name:   "Super agent 1",
-		Traits: []common.Trait{common.Brave, common.Friendly},
+		Traits: []com.Trait{com.Brave, com.Friendly},
 	}
 	simulation.Environnement.AddAgent(&agt1)
-	simulation.Environnement.Grid.AddAgentToCell(2, 2, &agt1)
+	simulation.Environnement.Grid.AddAgentToCell(com.Position{X: 2, Y: 2}, &agt1)
 
 	fmt.Println("Agents in Environment:")
 	for _, agent := range simulation.Environnement.GetAllAgents() {
 		fmt.Println("Agent ID:", agent.Id)
 	}
 
-	build1 := common.Building{
-		Type: common.BuildingTypeFactory,
+	build1 := com.Building{
+		Type: com.BuildingTypeFactory,
 	}
 	simulation.Environnement.Buildings = append(simulation.Environnement.Buildings, &build1)
-	simulation.Environnement.Grid.AddBuildingToCell(1, 1, &build1)
+	simulation.Environnement.Grid.AddBuildingToCell(com.Position{X: 1, Y: 1}, &build1)
 
+	fmt.Println("Legend: \"BX\"\n  B is a building is on the cell\n  X for the number of agent on the cell")
 	fmt.Println("Grid:")
-	fmt.Println(simulation.Environnement.Grid)
+	fmt.Println(simulation.Environnement.Grid.String())
 
 	// server
 	bridge := front.NewInteractionBridge(&simulation)

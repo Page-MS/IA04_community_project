@@ -2,15 +2,27 @@ package common
 
 // Represents the environment as perceived by an agent
 type EnvironnementForAgent interface {
-	Do()
+	Move(newPos Position) bool
+	GetPosition() Position
+	GetPositionOf(agentId AgentId) (Position, bool)
 	GetAllAgents() []*Agent
-	Move(agent *Agent, toX, toY int) bool
-}
+	GetAllBuildings() []*Building
+	GetWidth() int
+	GetHeight() int
 
-type AgentInt interface {
-	Percept(e *EnvironnementForAgent)
-	Decide()
-	Act(e *EnvironnementForAgent)
+	// # Ideas for future methods
+	// * Get nearby entities * //
+	// --
+	// * Get agents within a certain radius * //
+	// --
+	// * Proposal management methods * //
+	// GetCurrentProposal() (current *Proposal) | nil
+	// -> More of a struct that exposes some methods to get infos but not modify it
+	// GetProposalsHistory() []Proposal
+	// GetObjectionsToProposal(proposal Proposal) []Objection
+	// other...
+	// MakeProposal(proposal Proposal)
+	// MakeObjectionToCurrentProposal()
 }
 
 type AgentId string
