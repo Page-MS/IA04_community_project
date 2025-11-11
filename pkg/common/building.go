@@ -1,4 +1,4 @@
-package simulation
+package common
 
 // * BuildingType represents different types of buildings in the simulation.
 type BuildingType string
@@ -10,6 +10,10 @@ const (
 )
 
 type Stat string
+
+type Building struct {
+	Type BuildingType
+}
 
 // Building stats
 const (

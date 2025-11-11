@@ -1,4 +1,11 @@
-package simulation
+package common
+
+// Represents the environment as perceived by an agent
+type EnvironnementForAgent interface {
+	Do()
+	GetAllAgents() []*Agent
+	Move(agent *Agent, toX, toY int) bool
+}
 
 import (
 	"fmt"
@@ -11,8 +18,10 @@ type AgentInt interface {
 	Act(e *EnvironnementForAgent)
 }
 
+type AgentId string
+
 type Agent struct {
-	Id     string
+	Id     AgentId
 	Name   string
 	Traits []Trait
 	Mood   Mood
