@@ -78,8 +78,8 @@ func (c *Cell) MarshalJSON() ([]byte, error) {
 	cellJSON := struct {
 		X            int              `json:"x"`
 		Y            int              `json:"y"`
-		Building     *common.Building `json:"building"`
-		AgentsOnCell []*common.Agent  `json:"agents_on_cell"`
+		Building     *common.Building `json:"building,omitempty"`
+		AgentsOnCell []*common.Agent  `json:"agents_on_cell,omitempty"`
 	}{
 		X:            c.x,
 		Y:            c.y,

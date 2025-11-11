@@ -1,8 +1,6 @@
 package simulation
 
-import (
-	"encoding/json"
-)
+import "encoding/json"
 
 type Simulation struct {
 	Environnement Environnement
@@ -32,5 +30,15 @@ func (sim *Simulation) GetState() *Simulation {
 
 func (sim *Simulation) MarshalJSON() ([]byte, error) {
 	grid, _ := json.Marshal(sim.Environnement.Grid)
-	return grid, nil
+	agents, _ := json.Marshal(sim.Environnement.Agents)
+	build, _ := json.Marshal(sim.Environnement.Buildings)
+	return json.Marshal(struct {
+		Grid   json.RawMessage `json:"grid"`
+		Agents json.RawMessage `json:"agents"`
+		Build  json.RawMessage `json:"buildings"`
+	}{
+		Grid:   grid,
+		Agents: agents,
+		Build:  build,
+	})
 }
