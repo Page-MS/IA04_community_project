@@ -2,6 +2,7 @@ package grid
 
 import (
 	"IA04/simulation/pkg/common"
+	"encoding/json"
 )
 
 type CellInterface interface {
@@ -10,8 +11,8 @@ type CellInterface interface {
 	GetY() int
 	GetBuilding() *common.Building
 	GetAgentsOnCell() []*common.Agent
+	MarshalJSON() ([]byte, error)
 	// Internal methods (used by grid package)
-	newCell(x, y int) Cell
 	setBuilding(building *common.Building)
 	addAgent(agent *common.Agent)
 	removeAgent(agent *common.Agent)
@@ -26,6 +27,8 @@ type Cell struct {
 	// Agents currently on the cell, empty if none
 	AgentsOnCell []*common.Agent
 }
+
+var _ CellInterface = &Cell{}
 
 func (c *Cell) GetX() int {
 	return c.x
@@ -69,6 +72,22 @@ func (c *Cell) String() string {
 	} else {
 		return "."
 	}
+}
+
+func (c *Cell) MarshalJSON() ([]byte, error) {
+	cellJSON := struct {
+		X            int              `json:"x"`
+		Y            int              `json:"y"`
+		Building     *common.Building `json:"building,omitempty"`
+		AgentsOnCell []*common.Agent  `json:"agents_on_cell,omitempty"`
+	}{
+		X:            c.x,
+		Y:            c.y,
+		Building:     c.Building,
+		AgentsOnCell: c.AgentsOnCell,
+	}
+	jsonBytes, _ := json.Marshal(cellJSON)
+	return jsonBytes, nil
 }
 
 func newCell(x, y int) Cell {
