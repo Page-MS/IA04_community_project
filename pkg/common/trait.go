@@ -1,4 +1,4 @@
-package simulation
+package common
 
 type Trait string
 
