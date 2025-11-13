@@ -5,9 +5,18 @@ import (
 	"IA04/simulation/pkg/front"
 	"IA04/simulation/pkg/simulation"
 	"fmt"
+	"time"
 )
 
 func main() {
+	fmt.Println("Début de la simulation")
+	agent := common.Agent{
+		Id:     "1",
+		Name:   "Patrick",
+		Traits: []common.Trait{common.Brave, common.Coward},
+		Mood:   common.Happy,
+	}
+	fmt.Printf("Agent créé: %+v\n", agent)
 	simulation := simulation.NewSimulation(5, 5)
 
 	agt1 := common.Agent{
@@ -32,6 +41,12 @@ func main() {
 	fmt.Println("Grid:")
 	fmt.Println(simulation.Environnement.Grid)
 
+	// Start all agents managed by the simulation
+	simulation.Start()
+
+	// Let them run a short while, then stop
+	time.Sleep(2 * time.Second)
+	simulation.Stop()
 	// server
 	bridge := front.NewInteractionBridge(&simulation)
 	server := front.NewServer(bridge)
