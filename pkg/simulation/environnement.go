@@ -27,6 +27,13 @@ func (e *Environnement) AddAgent(agent *common.Agent) {
 	e.Agents = append(e.Agents, agent)
 }
 
+func (e *Environnement) StartAgents() {
+	for _, agent := range e.Agents {
+		// start each agent's percept->decide->act loop, passing the environment
+		agent.Start(e)
+	}
+}
+
 // Remove an agent from the environment
 // TODO: manage not found case
 func (e *Environnement) RemoveAgent(agent *common.Agent) {
@@ -55,6 +62,26 @@ func (e *Environnement) GetAllAgents() []*common.Agent {
 }
 
 func (e *Environnement) Do() {}
+
+func (e *Environnement) Move(agent *common.Agent, toX, toY int) bool {
+	// search for agent coordinates
+	w := e.Grid.Width()
+	h := e.Grid.Height()
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			cell, ok := e.Grid.GetCell(x, y)
+			if !ok {
+				continue
+			}
+			for _, a := range cell.GetAgentsOnCell() {
+				if a == agent {
+					return e.Grid.MoveAgent(agent, x, y, toX, toY)
+				}
+			}
+		}
+	}
+	return false
+}
 
 func NewEnvironnement(width, height int) *Environnement {
 	g := grid.NewGrid(width, height)
