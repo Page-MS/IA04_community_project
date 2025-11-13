@@ -80,7 +80,7 @@ func (a *Agent) Decide() {
 	var probabilityToMakeAnObjection = a.computeProbabilityToMakeAnObjection(proposition)
 	var tirage = rand.Float64()
 	if tirage <= probabilityToMakeAnObjection {
-		fmt.Printf("Objection emited by %s", a.Id)
+		fmt.Printf("Objection emited by %s \n", a.Id)
 		a.emitObjection()
 	}
 }
