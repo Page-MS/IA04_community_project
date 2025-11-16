@@ -3,6 +3,7 @@ package grid
 import (
 	"IA04/simulation/pkg/common"
 	"encoding/json"
+	"fmt"
 )
 
 type CellInterface interface {
@@ -65,13 +66,18 @@ func (c *Cell) removeAgent(agent *common.Agent) {
 
 // String representation of the cell for debugging
 func (c *Cell) String() string {
+	content := ""
 	if c.Building != nil {
-		return "B"
-	} else if len(c.AgentsOnCell) > 0 {
-		return "A"
+		content += "B"
 	} else {
-		return "."
+		content += "."
 	}
+	if len(c.AgentsOnCell) > 0 {
+		content += fmt.Sprintf("%d", len(c.AgentsOnCell))
+	} else {
+		content += "."
+	}
+	return content
 }
 
 func (c *Cell) MarshalJSON() ([]byte, error) {

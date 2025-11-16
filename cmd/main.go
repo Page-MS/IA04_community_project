@@ -1,54 +1,56 @@
 package main
 
 import (
-	"IA04/simulation/pkg/common"
+	com "IA04/simulation/pkg/common"
 	"IA04/simulation/pkg/front"
-	"IA04/simulation/pkg/simulation"
+	sim "IA04/simulation/pkg/simulation"
 	"fmt"
 	"time"
 )
 
 func main() {
 	fmt.Println("Début de la simulation")
-	agent := common.Agent{
+	agent := com.Agent{
 		Id:     "1",
 		Name:   "Patrick",
-		Traits: []common.Trait{common.Environmentalist, common.Parent},
-		Mood:   common.Happy,
+		Traits: []com.Trait{com.Environmentalist, com.Parent},
+		Mood:   com.Happy,
 	}
 	fmt.Printf("Agent créé: %+v\n", agent)
-	simulation := simulation.NewSimulation(5, 5)
+	simu := sim.NewSimulation(5, 5)
 
-	agt1 := common.Agent{
+	agt1 := com.Agent{
 		Id:     "agent_1",
 		Name:   "Super agent 1",
-		Traits: []common.Trait{common.Ill, common.Individualiste},
+		Traits: []com.Trait{com.Ill, com.Individualiste},
 	}
-	simulation.Environnement.AddAgent(&agt1)
-	simulation.Environnement.Grid.AddAgentToCell(2, 2, &agt1)
+	simu.Environnement.AddAgent(&agt1)
+	simu.Environnement.Grid.AddAgentToCell(com.Position{X: 2, Y: 2}, &agt1)
 
 	fmt.Println("Agents in Environment:")
-	for _, agent := range simulation.Environnement.GetAllAgents() {
+	for _, agent := range simu.Environnement.GetAllAgents() {
 		fmt.Println("Agent ID:", agent.Id)
 	}
 
-	build1 := common.Building{
-		Type: common.BuildingTypeFactory,
+	build1 := com.Building{
+		Type: com.BuildingTypeFactory,
 	}
-	simulation.Environnement.Buildings = append(simulation.Environnement.Buildings, &build1)
-	simulation.Environnement.Grid.AddBuildingToCell(1, 1, &build1)
+	simu.Environnement.Buildings = append(simu.Environnement.Buildings, &build1)
+	simu.Environnement.Grid.AddBuildingToCell(com.Position{X: 1, Y: 1}, &build1)
 
+	fmt.Println("Legend: \"BX\"\n  B is a building is on the cell\n  X for the number of agent on the cell")
 	fmt.Println("Grid:")
-	fmt.Println(simulation.Environnement.Grid)
+	fmt.Println(simu.Environnement.Grid.String())
+
+	// server
+	bridge := front.NewInteractionBridge(simu)
+	server := front.NewServer(bridge)
+	go server.Start()
 
 	// Start all agents managed by the simulation
-	simulation.Start()
-
-	// Let them run a short while, then stop
-	time.Sleep(2 * time.Second)
-	simulation.Stop()
-	// server
-	bridge := front.NewInteractionBridge(&simulation)
-	server := front.NewServer(bridge)
-	server.Start()
+	simu.Start()
+	for simu.GetState() != sim.Stopped {
+		time.Sleep(100 * time.Millisecond)
+	}
+	fmt.Println("Simulation ended.")
 }
