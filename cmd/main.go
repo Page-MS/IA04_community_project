@@ -9,14 +9,7 @@ import (
 )
 
 func main() {
-	fmt.Println("Début de la simulation")
-	agent := com.Agent{
-		Id:     "1",
-		Name:   "Patrick",
-		Traits: []com.Trait{com.Environmentalist, com.Parent},
-		Mood:   com.Happy,
-	}
-	fmt.Printf("Agent créé: %+v\n", agent)
+	fmt.Println("Creating simulation...")
 	simu := sim.NewSimulation(5, 5)
 
 	agt1 := com.Agent{
@@ -29,7 +22,7 @@ func main() {
 
 	fmt.Println("Agents in Environment:")
 	for _, agent := range simu.Environnement.GetAllAgents() {
-		fmt.Println("Agent ID:", agent.Id)
+		fmt.Println("  ", agent.Id)
 	}
 
 	build1 := com.Building{
@@ -38,16 +31,21 @@ func main() {
 	simu.Environnement.Buildings = append(simu.Environnement.Buildings, &build1)
 	simu.Environnement.Grid.AddBuildingToCell(com.Position{X: 1, Y: 1}, &build1)
 
-	fmt.Println("Legend: \"BX\"\n  B is a building is on the cell\n  X for the number of agent on the cell")
 	fmt.Println("Grid:")
 	fmt.Println(simu.Environnement.Grid.String())
+	fmt.Println("Legend: \"BX\"\n  B is a building is on the cell\n  X for the number of agent on the cell")
 
 	// server
 	bridge := front.NewInteractionBridge(simu)
 	server := front.NewServer(bridge)
 	go server.Start()
 
+	// printer
+	printer := front.NewPrinter(bridge)
+	go printer.Start()
+
 	// Start all agents managed by the simulation
+	fmt.Println("Starting simulation...")
 	simu.Start()
 	for simu.GetState() != sim.Stopped {
 		time.Sleep(100 * time.Millisecond)

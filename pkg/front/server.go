@@ -11,7 +11,7 @@ import (
 const defaultPort = ":8080"
 
 type Server struct {
-	Bridge *InteractionBridge
+	Bridge InteractionBridge
 	serv   *http.Server
 	port   string
 }
@@ -66,12 +66,7 @@ func (s *Server) sendSimuStateSSE(w http.ResponseWriter, r *http.Request) {
 func (s *Server) stopSim(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	simu := s.Bridge.simulation
-	if simu != nil && *simu != nil {
-		(*simu).Stop()
-		w.Write([]byte("Simulation stopped"))
-	} else {
-		w.Write([]byte("No simulation to stop"))
-	}
+	simu.Stop()
 }
 
 func (s *Server) Start() {
@@ -89,7 +84,7 @@ func (s *Server) Start() {
 	log.Fatal(s.serv.ListenAndServe())
 }
 
-func NewServer(bridge *InteractionBridge) *Server {
+func NewServer(bridge InteractionBridge) *Server {
 	return &Server{
 		Bridge: bridge,
 		port:   defaultPort,

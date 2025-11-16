@@ -13,11 +13,11 @@ type Simulation interface {
 }
 
 type InteractionBridge struct {
-	simulation *Simulation
+	simulation Simulation
 }
 
-func NewInteractionBridge(sim Simulation) *InteractionBridge {
-	return &InteractionBridge{
-		simulation: &sim,
+func NewInteractionBridge(sim Simulation) InteractionBridge {
+	return InteractionBridge{
+		simulation: sim,
 	}
 }
