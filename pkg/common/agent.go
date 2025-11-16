@@ -65,8 +65,45 @@ func (a *Agent) Stop() {
 
 func (a *Agent) Percept(e EnvironnementForAgent) {}
 
+func (a *Agent) getTraitObjectionScore(trait Trait, proposition Proposition) float64 {
+	var score float64
+	buildingStats := BuildingStats[proposition.BuildingType.Type]
+
+	traitStats := TraitStats[trait]
+
+	for stat, valueStr := range traitStats {
+		var buildingStatValue float64
+		switch stat {
+		case ThoughtAboutPollution:
+			buildingStatValue = buildingStats[StatPollution]
+		case ThoughtAboutEducation:
+			buildingStatValue = buildingStats[StatEducation]
+		case ThoughtAboutHealthcare:
+			buildingStatValue = buildingStats[StatHealthcare]
+		case ThoughtAboutProductivity:
+			buildingStatValue = buildingStats[StatProductivity]
+		default:
+			continue
+		}
+		var value float64
+		fmt.Sscanf(valueStr, "%f", &value)
+		score += value * buildingStatValue / 100.0
+	}
+	//fmt.Printf("Trait %s gives score %f\n", trait, score)
+	return score
+}
+
 func (a *Agent) computeProbabilityToMakeAnObjection(proposition Proposition) float64 {
-	return 1
+	var score float64
+	for _, i := range a.Traits {
+		score += a.getTraitObjectionScore(i, proposition)
+	}
+	if score < 0.0 {
+		return 0.0
+	}
+	score = score / float64(len(a.Traits))
+	//fmt.Printf("Total objection score for agent %s is %f\n", a.Id, score)
+	return score
 }
 
 func (a *Agent) emitObjection() {}
@@ -80,7 +117,7 @@ func (a *Agent) Decide() {
 	var probabilityToMakeAnObjection = a.computeProbabilityToMakeAnObjection(proposition)
 	var tirage = rand.Float64()
 	if tirage <= probabilityToMakeAnObjection {
-		fmt.Printf("Objection emited by %s \n", a.Id)
+		//fmt.Printf("Objection emited by %s \n", a.Id)
 		a.emitObjection()
 	}
 }
