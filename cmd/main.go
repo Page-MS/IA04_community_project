@@ -9,21 +9,7 @@ import (
 )
 
 func main() {
-	fmt.Println("Creating simulation...")
-	simu := sim.NewSimulation(15, 15)
-
-	agt1 := com.Agent{
-		Id:     "agent_1",
-		Name:   "Super agent 1",
-		Traits: []com.Trait{com.Ill, com.Individualiste},
-	}
-	simu.Environnement.AddAgent(&agt1)
-	simu.Environnement.Grid.AddAgentToCell(com.Position{X: 2, Y: 2}, &agt1)
-
-	fmt.Println("Agents in Environment:")
-	for _, agent := range simu.Environnement.GetAllAgents() {
-		fmt.Println("  ", agent.Id)
-	}
+	simu := CreateSimulation()
 
 	build1 := com.Building{
 		Type: com.BuildingTypeFactory,
@@ -51,4 +37,24 @@ func main() {
 		time.Sleep(100 * time.Millisecond)
 	}
 	fmt.Println("Simulation ended.")
+}
+
+func CreateSimulation() *sim.Simulation {
+	simu := sim.NewSimulation(15, 15)
+	_ = CreateNAgents(simu, 400)
+	return simu
+}
+
+func CreateNAgents(simu *sim.Simulation, n int) []*com.Agent {
+	agents := make([]*com.Agent, n)
+	for i := range n {
+		agent := &com.Agent{
+			Id:     com.AgentId(fmt.Sprintf("agent_%d", i+1)),
+			Name:   fmt.Sprintf("Agent %d", i+1),
+			Traits: []com.Trait{com.Trait(fmt.Sprintf("Trait_%d", (i%5)+1))},
+		}
+		agents[i] = agent
+		simu.Environnement.AddAgent(agent, com.Position{X: i % simu.Environnement.Grid.Width(), Y: i / simu.Environnement.Grid.Width()})
+	}
+	return agents
 }

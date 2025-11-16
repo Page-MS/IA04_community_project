@@ -4,7 +4,6 @@ import (
 	com "IA04/simulation/pkg/common"
 	"IA04/simulation/pkg/grid"
 	"encoding/json"
-	"slices"
 )
 
 // Concrete implementation of the environment
@@ -17,8 +16,9 @@ type Environnement struct {
 
 // Add an agent to the environment
 // TODO: check for duplicates
-func (e *Environnement) AddAgent(agent *com.Agent) {
+func (e *Environnement) AddAgent(agent *com.Agent, pos com.Position) {
 	e.Agents = append(e.Agents, agent)
+	e.Grid.AddAgentToCell(pos, agent)
 }
 
 // Create an EnvironnementForAgent for a specific agent
@@ -44,6 +44,12 @@ func (e *Environnement) RemoveAgent(agent *com.Agent) {
 	for i, a := range e.Agents {
 		if a.Id == agent.Id {
 			e.Agents = append(e.Agents[:i], e.Agents[i+1:]...)
+			// remove from grid
+			pos, ok := e.Grid.GetAgentPosition(agent)
+			if !ok {
+				return
+			}
+			e.Grid.RemoveAgentFromCell(pos, agent)
 			break
 		}
 	}
@@ -68,21 +74,12 @@ func (e *Environnement) GetAllAgents() []*com.Agent {
 func (e *Environnement) Do() {}
 
 func (e *Environnement) Move(agent *com.Agent, pos com.Position) bool {
-	// search for agent coordinates
-	w := e.Grid.Width()
-	h := e.Grid.Height()
-	for y := range h {
-		for x := range w {
-			cell, ok := e.Grid.GetCell(com.NewPosition(x, y))
-			if !ok {
-				continue
-			}
-			if slices.Contains(cell.GetAgentsOnCell(), agent) {
-				return e.Grid.MoveAgent(agent, com.NewPosition(x, y), pos)
-			}
-		}
+	currentPos, ok := e.Grid.GetAgentPosition(agent)
+	if !ok {
+		return false
 	}
-	return false
+	ok = e.Grid.MoveAgent(agent, currentPos, pos)
+	return ok
 }
 func NewEnvironnement(width, height int) *Environnement {
 	g := grid.NewGrid(width, height)

@@ -3,6 +3,7 @@ package grid
 import (
 	com "IA04/simulation/pkg/common"
 	"encoding/json"
+	"sync"
 )
 
 // Grid represents a 2D grid of cells.
@@ -13,6 +14,7 @@ type Grid struct {
 	height int
 	cells  [][]Cell
 	agtPos map[*com.Agent]com.Position
+	sync.RWMutex
 }
 
 func (g *Grid) validateCoordinates(pos com.Position) bool {
@@ -40,6 +42,7 @@ func (g *Grid) AddAgentToCell(pos com.Position, agent *com.Agent) (ok bool) {
 	if !g.validateCoordinates(pos) {
 		return false
 	}
+	// Don't lock the mutex here, as the caller should have locked it
 	g.cells[pos.Y][pos.X].addAgent(agent)
 	g.agtPos[agent] = pos
 	return true
@@ -50,6 +53,7 @@ func (g *Grid) RemoveAgentFromCell(pos com.Position, agent *com.Agent) (ok bool)
 	if !g.validateCoordinates(pos) {
 		return false
 	}
+	// Don't lock the mutex here, as the caller should have locked it
 	g.cells[pos.Y][pos.X].removeAgent(agent)
 	delete(g.agtPos, agent)
 	return true
@@ -59,6 +63,8 @@ func (g *Grid) AddBuildingToCell(pos com.Position, building *com.Building) (ok b
 	if !g.validateCoordinates(pos) {
 		return false
 	}
+	g.Lock()
+	defer g.Unlock()
 	g.cells[pos.Y][pos.X].setBuilding(building)
 	return true
 }
@@ -67,14 +73,28 @@ func (g *Grid) RemoveBuildingFromCell(pos com.Position) (ok bool) {
 	if !g.validateCoordinates(pos) {
 		return false
 	}
+	g.Lock()
+	defer g.Unlock()
 	g.cells[pos.Y][pos.X].setBuilding(nil)
 	return true
 }
 
 func (g *Grid) MoveAgent(agent *com.Agent, from, to com.Position) (ok bool) {
+	if !g.validateCoordinates(from) || !g.validateCoordinates(to) {
+		return false
+	}
+	g.Lock()
+	defer g.Unlock()
 	ok = g.RemoveAgentFromCell(from, agent)
 	ok = ok && g.AddAgentToCell(to, agent)
 	return
+}
+
+func (g *Grid) GetAgentPosition(agent *com.Agent) (pos com.Position, ok bool) {
+	g.Lock()
+	defer g.Unlock()
+	pos, exists := g.agtPos[agent]
+	return pos, exists
 }
 
 // Placeholder String method for Grid for visualization
@@ -91,6 +111,8 @@ func (g *Grid) String() string {
 }
 
 func (g Grid) MarshalJSON() ([]byte, error) {
+	g.Lock()
+	defer g.Unlock()
 	gridJSON := struct {
 		Width  int                          `json:"width"`
 		Height int                          `json:"height"`
