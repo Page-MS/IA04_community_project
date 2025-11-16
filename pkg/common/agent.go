@@ -8,17 +8,27 @@ import (
 
 // Represents the environment as perceived by an agent
 type EnvironnementForAgent interface {
-	Do()
+	Move(newPos Position) bool
+	// GetPosition() Position
+	// GetPositionOf(agentId AgentId) (Position, bool)
 	GetAllAgents() []*Agent
-	Move(agent *Agent, toX, toY int) bool
-}
+	// GetAllBuildings() []*Building
+	// GetWidth() int
+	// GetHeight() int
 
-type AgentInt interface {
-	Percept(e EnvironnementForAgent)
-	Decide()
-	Act(e EnvironnementForAgent)
-	Start(e EnvironnementForAgent)
-	Stop()
+	// # Ideas for future methods
+	// * Get nearby entities * //
+	// --
+	// * Get agents within a certain radius * //
+	// --
+	// * Proposal management methods * //
+	// GetCurrentProposal() (current *Proposal) | nil
+	// -> More of a struct that exposes some methods to get infos but not modify it
+	// GetProposalsHistory() []Proposal
+	// GetObjectionsToProposal(proposal Proposal) []Objection
+	// other...
+	// MakeProposal(proposal Proposal)
+	// MakeObjectionToCurrentProposal()
 }
 
 type AgentId string
@@ -30,6 +40,8 @@ type Agent struct {
 	Mood   Mood
 	stopCh chan struct{}
 }
+
+/** PUBLIC METHODS **/
 
 // Start launches a goroutine running the percept->decide->act loop for the agent.
 // It returns immediately. Use Stop() to end the loop.
@@ -64,6 +76,24 @@ func (a *Agent) Stop() {
 }
 
 func (a *Agent) Percept(e EnvironnementForAgent) {}
+
+func (a *Agent) Decide() {
+	var proposition = Proposition{
+		Id:           1,
+		BuildingType: Building{Type: BuildingTypeSchool},
+		Kind:         PropositionKindBuild,
+	}
+	var probabilityToMakeAnObjection = a.computeProbabilityToMakeAnObjection(proposition)
+	var tirage = rand.Float64()
+	if tirage <= probabilityToMakeAnObjection {
+		// fmt.Printf("Objection emited by %s \n", a.Id)
+		a.emitObjection()
+	}
+}
+
+func (a *Agent) Act(e EnvironnementForAgent) {}
+
+/** PRIVATE METHODS **/
 
 func (a *Agent) getTraitObjectionScore(trait Trait, proposition Proposition) float64 {
 	var score float64
@@ -107,19 +137,3 @@ func (a *Agent) computeProbabilityToMakeAnObjection(proposition Proposition) flo
 }
 
 func (a *Agent) emitObjection() {}
-
-func (a *Agent) Decide() {
-	var proposition = Proposition{
-		Id:           1,
-		BuildingType: Building{Type: BuildingTypeSchool},
-		Kind:         PropositionKindBuild,
-	}
-	var probabilityToMakeAnObjection = a.computeProbabilityToMakeAnObjection(proposition)
-	var tirage = rand.Float64()
-	if tirage <= probabilityToMakeAnObjection {
-		//fmt.Printf("Objection emited by %s \n", a.Id)
-		a.emitObjection()
-	}
-}
-
-func (a *Agent) Act(e EnvironnementForAgent) {}

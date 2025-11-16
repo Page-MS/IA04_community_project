@@ -9,17 +9,11 @@ import (
 
 const defaultPort = ":8080"
 
-type ServerInterface interface {
-	Start()
-}
-
 type Server struct {
 	Bridge *InteractionBridge
 	serv   *http.Server
 	port   string
 }
-
-var _ ServerInterface = (*Server)(nil)
 
 func (s *Server) index(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte("Hello, this is the front server!"))
