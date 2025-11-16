@@ -46,7 +46,7 @@ var TraitStats = map[Trait]map[Stat]string{
 	Ill: {
 		Description:              "A besoin de se rendre à l'hopital régulièrement",
 		ThoughtAboutPollution:    "0",
-		ThoughtAboutEducation:    "0.5",
+		ThoughtAboutEducation:    "-0.5",
 		ThoughtAboutHealthcare:   "-1",
 		ThoughtAboutProductivity: "0",
 	},
