@@ -99,6 +99,10 @@ func (a *Agent) Act(e EnvironnementForAgent) {
 	e.Move(newPos)
 }
 
+func (a *Agent) GetId() AgentId {
+	return a.Id
+}
+
 /** PRIVATE METHODS **/
 
 func (a *Agent) getTraitObjectionScore(trait Trait, proposition Proposition) float64 {

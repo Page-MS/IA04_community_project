@@ -1,3 +1,7 @@
+interface Position {
+    x: number;
+    y: number;
+}
 interface Agent {
     Id: string;
     Name: string;
@@ -10,7 +14,8 @@ interface Building {
 interface Grid {
     width: number;
     height: number;
-    cells: Cell[][]
+    cells: Cell[][];
+    agent_positions: Record<Agent['Id'], Position>;
 }
 interface Cell {
     x: number;

@@ -8,6 +8,7 @@
         width: 0,
         height: 0,
         cells: [],
+        agent_positions: {},
     });
 
     const stream = new EventSource("http://localhost:8080/simu-state");
@@ -37,7 +38,7 @@
     {#if grid.width === 0 || grid.height === 0}
         <p class="text-white text-2xl">Waiting for simulation data...</p>
     {:else}
-        <div class="flex flex-col gap-4">
+        <div class="flex flex-col gap-4 text-gray-200">
             <Canvas {grid} />
             <nav>
                 <button class="px-4 py-2 bg-gray-500 hover:bg-gray-400 rounded cursor-pointer"
@@ -46,6 +47,14 @@
                     Stop Simulation
                 </button>
             </nav>
+            <div>
+                <h2>Position des agents :</h2>
+                <ul>    
+                    {#each Object.entries(grid.agent_positions) as [id, pos]}
+                        <li>Agent ID: {id}, Position: (x: {pos.x}, y: {pos.y})</li>
+                    {/each}
+                </ul>
+            </div>
         </div>
     {/if}
 </main>
