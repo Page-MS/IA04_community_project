@@ -13,7 +13,7 @@ func main() {
 	agent := common.Agent{
 		Id:     "1",
 		Name:   "Patrick",
-		Traits: []common.Trait{common.Brave, common.Coward},
+		Traits: []common.Trait{common.Environmentalist, common.Parent},
 		Mood:   common.Happy,
 	}
 	fmt.Printf("Agent créé: %+v\n", agent)
@@ -22,7 +22,7 @@ func main() {
 	agt1 := common.Agent{
 		Id:     "agent_1",
 		Name:   "Super agent 1",
-		Traits: []common.Trait{common.Brave, common.Friendly},
+		Traits: []common.Trait{common.Ill, common.Individualiste},
 	}
 	simulation.Environnement.AddAgent(&agt1)
 	simulation.Environnement.Grid.AddAgentToCell(2, 2, &agt1)
