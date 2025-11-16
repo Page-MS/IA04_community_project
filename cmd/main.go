@@ -10,7 +10,7 @@ import (
 
 func main() {
 	fmt.Println("Creating simulation...")
-	simu := sim.NewSimulation(5, 5)
+	simu := sim.NewSimulation(15, 15)
 
 	agt1 := com.Agent{
 		Id:     "agent_1",

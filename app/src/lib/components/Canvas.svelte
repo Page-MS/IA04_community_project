@@ -8,7 +8,7 @@
 
     let canvas: HTMLCanvasElement = $state()!;
     let ctx: CanvasRenderingContext2D = $state()!;
-    const cellSize = 100;
+    const cellSize = 30;
 
     // --- Dessin de la grille ---
     function drawGrid() {
