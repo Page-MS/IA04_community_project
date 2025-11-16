@@ -5,15 +5,24 @@ import (
 	"IA04/simulation/pkg/front"
 	sim "IA04/simulation/pkg/simulation"
 	"fmt"
+	"time"
 )
 
 func main() {
-	simulation := sim.NewSimulation(5, 5)
+	fmt.Println("Début de la simulation")
+	agent := common.Agent{
+		Id:     "1",
+		Name:   "Patrick",
+		Traits: []common.Trait{common.Environmentalist, common.Parent},
+		Mood:   common.Happy,
+	}
+	fmt.Printf("Agent créé: %+v\n", agent)
+	simulation := simulation.NewSimulation(5, 5)
 
 	agt1 := com.Agent{
 		Id:     "agent_1",
 		Name:   "Super agent 1",
-		Traits: []com.Trait{com.Brave, com.Friendly},
+		Traits: []common.Trait{common.Ill, common.Individualiste},
 	}
 	simulation.Environnement.AddAgent(&agt1)
 	simulation.Environnement.Grid.AddAgentToCell(com.Position{X: 2, Y: 2}, &agt1)
@@ -33,6 +42,12 @@ func main() {
 	fmt.Println("Grid:")
 	fmt.Println(simulation.Environnement.Grid.String())
 
+	// Start all agents managed by the simulation
+	simulation.Start()
+
+	// Let them run a short while, then stop
+	time.Sleep(2 * time.Second)
+	simulation.Stop()
 	// server
 	bridge := front.NewInteractionBridge(&simulation)
 	server := front.NewServer(bridge)
