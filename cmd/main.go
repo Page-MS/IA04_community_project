@@ -42,14 +42,16 @@ func main() {
 	fmt.Println("Grid:")
 	fmt.Println(simu.Environnement.Grid.String())
 
-	// Start all agents managed by the simulation
-	simu.Start()
-
-	// Let them run a short while, then stop
-	time.Sleep(2 * time.Second)
-	simu.Stop()
 	// server
 	bridge := front.NewInteractionBridge(simu)
 	server := front.NewServer(bridge)
-	server.Start()
+	go server.Start()
+
+	// Start all agents managed by the simulation
+	simu.Start()
+	for simu.GetState() != sim.Stopped {
+		fmt.Println("state: ", simu.GetState())
+		time.Sleep(100 * time.Millisecond)
+	}
+	fmt.Println("Simulation ended.")
 }

@@ -25,10 +25,21 @@ func (s *Server) getSimuState(w http.ResponseWriter, r *http.Request) {
 	w.Write(simState)
 }
 
+func (s *Server) stopSim(w http.ResponseWriter, r *http.Request) {
+	simu := s.Bridge.simulation
+	if simu != nil && *simu != nil {
+		(*simu).Stop()
+		w.Write([]byte("Simulation stopped"))
+	} else {
+		w.Write([]byte("No simulation to stop"))
+	}
+}
+
 func (s *Server) Start() {
 	hand := http.NewServeMux()
 	hand.HandleFunc("/", s.index)
 	hand.HandleFunc("/simu-state", s.getSimuState)
+	hand.HandleFunc("/stop", s.stopSim)
 
 	s.serv = &http.Server{
 		Addr:    s.port,
