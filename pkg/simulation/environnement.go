@@ -4,6 +4,7 @@ import (
 	com "IA04/simulation/pkg/common"
 	"IA04/simulation/pkg/grid"
 	"encoding/json"
+	"slices"
 )
 
 // Concrete implementation of the environment
@@ -20,10 +21,29 @@ func (e *Environnement) AddAgent(agent *com.Agent) {
 	e.Agents = append(e.Agents, agent)
 }
 
+// Create an EnvironnementForAgent for a specific agent
+// This way, each agent gets its own view of the environment
+func (e *Environnement) envForAgentFactory(agent *com.Agent) com.EnvironnementForAgent {
+	return &struct {
+		com.EnvironnementForAgent
+		moveAgent    func(com.Position)
+		getAllAgents func() []*com.Agent
+	}{
+		moveAgent:    moveAgentFatory(e, agent),
+		getAllAgents: e.GetAllAgents,
+	}
+}
+func moveAgentFatory(e *Environnement, agent *com.Agent) func(com.Position) {
+	return func(pos com.Position) {
+		e.Move(agent, pos)
+	}
+}
+
 func (e *Environnement) StartAgents() {
 	for _, agent := range e.Agents {
+		envForAgent := e.envForAgentFactory(agent)
 		// start each agent's percept->decide->act loop, passing the environment
-		agent.Start(e)
+		agent.Start(envForAgent)
 	}
 }
 
@@ -56,26 +76,23 @@ func (e *Environnement) GetAllAgents() []*com.Agent {
 
 func (e *Environnement) Do() {}
 
-func (e *Environnement) Move(agent *common.Agent, toX, toY int) bool {
+func (e *Environnement) Move(agent *com.Agent, pos com.Position) bool {
 	// search for agent coordinates
 	w := e.Grid.Width()
 	h := e.Grid.Height()
-	for y := 0; y < h; y++ {
-		for x := 0; x < w; x++ {
-			cell, ok := e.Grid.GetCell(x, y)
+	for y := range h {
+		for x := range w {
+			cell, ok := e.Grid.GetCell(com.NewPosition(x, y))
 			if !ok {
 				continue
 			}
-			for _, a := range cell.GetAgentsOnCell() {
-				if a == agent {
-					return e.Grid.MoveAgent(agent, x, y, toX, toY)
-				}
+			if slices.Contains(cell.GetAgentsOnCell(), agent) {
+				return e.Grid.MoveAgent(agent, com.NewPosition(x, y), pos)
 			}
 		}
 	}
 	return false
 }
-
 func NewEnvironnement(width, height int) *Environnement {
 	g := grid.NewGrid(width, height)
 	return &Environnement{
