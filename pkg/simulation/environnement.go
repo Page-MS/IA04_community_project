@@ -24,18 +24,9 @@ func (e *Environnement) AddAgent(agent *com.Agent) {
 // Create an EnvironnementForAgent for a specific agent
 // This way, each agent gets its own view of the environment
 func (e *Environnement) envForAgentFactory(agent *com.Agent) com.EnvironnementForAgent {
-	return &struct {
-		com.EnvironnementForAgent
-		moveAgent    func(com.Position)
-		getAllAgents func() []*com.Agent
-	}{
-		moveAgent:    moveAgentFatory(e, agent),
-		getAllAgents: e.GetAllAgents,
-	}
-}
-func moveAgentFatory(e *Environnement, agent *com.Agent) func(com.Position) {
-	return func(pos com.Position) {
-		e.Move(agent, pos)
+	return &envForAgent{
+		env:   e,
+		agent: agent,
 	}
 }
 

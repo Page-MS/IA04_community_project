@@ -50,7 +50,6 @@ func main() {
 	// Start all agents managed by the simulation
 	simu.Start()
 	for simu.GetState() != sim.Stopped {
-		fmt.Println("state: ", simu.GetState())
 		time.Sleep(100 * time.Millisecond)
 	}
 	fmt.Println("Simulation ended.")
