@@ -6,19 +6,6 @@ import (
 	"fmt"
 )
 
-type CellInterface interface {
-	// Public facing methods
-	GetX() int
-	GetY() int
-	GetBuilding() *common.Building
-	GetAgentsOnCell() []*common.Agent
-	MarshalJSON() ([]byte, error)
-	// Internal methods (used by grid package)
-	setBuilding(building *common.Building)
-	addAgent(agent *common.Agent)
-	removeAgent(agent *common.Agent)
-}
-
 type Cell struct {
 	// Current building on the cell, nil if none
 	Building *common.Building
@@ -28,8 +15,6 @@ type Cell struct {
 	// Agents currently on the cell, empty if none
 	AgentsOnCell []*common.Agent
 }
-
-var _ CellInterface = &Cell{}
 
 func (c *Cell) GetX() int {
 	return c.x
