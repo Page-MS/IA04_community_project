@@ -94,9 +94,18 @@ func NewEnvironnement(width, height int) *Environnement {
 }
 
 func (env Environnement) MarshalJSON() ([]byte, error) {
-	grid, _ := json.Marshal(env.Grid)
-	agents, _ := json.Marshal(env.Agents)
-	build, _ := json.Marshal(env.Buildings)
+	grid, err := json.Marshal(env.Grid)
+	if err != nil {
+		return nil, err
+	}
+	agents, err := json.Marshal(env.Agents)
+	if err != nil {
+		return nil, err
+	}
+	build, err := json.Marshal(env.Buildings)
+	if err != nil {
+		return nil, err
+	}
 	return json.Marshal(struct {
 		Grid   json.RawMessage `json:"grid"`
 		Agents json.RawMessage `json:"agents"`

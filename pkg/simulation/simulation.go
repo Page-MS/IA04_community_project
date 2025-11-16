@@ -82,9 +82,18 @@ func (s *Simulation) GetSim() *Simulation {
 
 // MarshalJSON marshals the simulation to JSON
 func (s *Simulation) MarshalJSON() ([]byte, error) {
-	grid, _ := json.Marshal(s.Environnement.Grid)
-	agents, _ := json.Marshal(s.Environnement.Agents)
-	build, _ := json.Marshal(s.Environnement.Buildings)
+	grid, err := json.Marshal(s.Environnement.Grid)
+	if err != nil {
+		return nil, err
+	}
+	agents, err := json.Marshal(s.Environnement.Agents)
+	if err != nil {
+		return nil, err
+	}
+	build, err := json.Marshal(s.Environnement.Buildings)
+	if err != nil {
+		return nil, err
+	}
 	return json.Marshal(struct {
 		Grid   json.RawMessage `json:"grid"`
 		Agents json.RawMessage `json:"agents"`

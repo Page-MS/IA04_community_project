@@ -92,7 +92,10 @@ func (c *Cell) MarshalJSON() ([]byte, error) {
 		Building:     c.Building,
 		AgentsOnCell: c.AgentsOnCell,
 	}
-	jsonBytes, _ := json.Marshal(cellJSON)
+	jsonBytes, err := json.Marshal(cellJSON)
+	if err != nil {
+		return nil, err
+	}
 	return jsonBytes, nil
 }
 

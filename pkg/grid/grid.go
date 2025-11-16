@@ -97,7 +97,10 @@ func (g Grid) MarshalJSON() ([]byte, error) {
 		Height: g.height,
 		Cells:  g.cells,
 	}
-	jsonBytes, _ := json.Marshal(gridJSON)
+	jsonBytes, err := json.Marshal(gridJSON)
+	if err != nil {
+		return nil, err
+	}
 	return jsonBytes, nil
 }
 
