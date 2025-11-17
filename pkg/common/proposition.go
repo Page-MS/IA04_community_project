@@ -12,4 +12,5 @@ type Proposition struct {
 	Id           int
 	BuildingType Building
 	Kind         PropositionKind
+	Coords       Position
 }

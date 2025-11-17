@@ -34,11 +34,14 @@ type EnvironnementForAgent interface {
 type AgentId string
 
 type Agent struct {
-	Id     AgentId
-	Name   string
-	Traits []Trait
-	Mood   Mood
-	stopCh chan struct{}
+	Id         AgentId
+	Name       string
+	Traits     []Trait
+	Mood       Mood
+	stopCh     chan struct{}
+	willObject bool
+	objection  Objection
+	Coords     Position
 }
 
 /** PUBLIC METHODS **/
@@ -82,12 +85,14 @@ func (a *Agent) Decide() {
 		Id:           1,
 		BuildingType: Building{Type: BuildingTypeSchool},
 		Kind:         PropositionKindBuild,
+		Coords:       Position{X: 5, Y: 5},
 	}
 	var probabilityToMakeAnObjection = a.computeProbabilityToMakeAnObjection(proposition)
 	var tirage = rand.Float64()
 	if tirage <= probabilityToMakeAnObjection {
-		// fmt.Printf("Objection emited by %s \n", a.Id)
-		a.emitObjection()
+		a.willObject = true
+		a.objection = a.decideObjection(proposition, probabilityToMakeAnObjection)
+
 	}
 }
 
@@ -97,6 +102,11 @@ func (a *Agent) Act(e EnvironnementForAgent) {
 		Y: rand.Intn(e.GetHeight()),
 	}
 	e.Move(newPos)
+	if a.willObject {
+		a.emitObjection()
+		// fmt.Printf("Objection emited by %s \n", a.Id)
+		a.willObject = false
+	}
 }
 
 func (a *Agent) GetId() AgentId {
@@ -129,7 +139,15 @@ func (a *Agent) getTraitObjectionScore(trait Trait, proposition Proposition) flo
 		fmt.Sscanf(valueStr, "%f", &value)
 		score += value * buildingStatValue / 100.0
 	}
-	//fmt.Printf("Trait %s gives score %f\n", trait, score)
+	// Ponderate score by closeness to the agent
+	dx := float64(proposition.Coords.X - a.Coords.X)
+	dy := float64(proposition.Coords.Y - a.Coords.Y)
+	distance := (dx*dx + dy*dy)
+	if distance < 1.0 {
+		distance = 1.0
+	}
+	score = score / distance
+	fmt.Printf("Trait %s gives score %f\n", trait, score)
 	return score
 }
 
@@ -142,8 +160,34 @@ func (a *Agent) computeProbabilityToMakeAnObjection(proposition Proposition) flo
 		return 0.0
 	}
 	score = score / float64(len(a.Traits))
-	//fmt.Printf("Total objection score for agent %s is %f\n", a.Id, score)
+	fmt.Printf("Total objection score for agent %s is %f\n", a.Id, score)
 	return score
 }
 
 func (a *Agent) emitObjection() {}
+func (a *Agent) decideObjection(proposition Proposition, previousObjectionScore float64) Objection {
+	var objection = Objection{
+		id:                 "1",
+		propositionIntiale: proposition,
+	}
+	var objectionScore = previousObjectionScore
+	// We check if changing a component of the proposition lower enough the probability to make an objection
+	for objectionScore >= previousObjectionScore {
+		// We try to change the building type then the coords and we see which one lower the most the objection score
+		newBuildingType := BuildingType(rand.Intn(3))
+		newProposition := Proposition{
+			Id:           proposition.Id,
+			BuildingType: Building{Type: newBuildingType},
+			Kind:         proposition.Kind,
+			Coords:       proposition.Coords,
+		}
+		newObjectionScore := a.computeProbabilityToMakeAnObjection(newProposition)
+		if newObjectionScore < objectionScore {
+			objectionScore = newObjectionScore
+			objection.propositionNouvelle = newProposition
+		}
+
+	}
+
+	return objection
+}
