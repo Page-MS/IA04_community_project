@@ -13,8 +13,8 @@ type EnvironnementForAgent interface {
 	// GetPositionOf(agentId AgentId) (Position, bool)
 	GetAllAgents() []*Agent
 	// GetAllBuildings() []*Building
-	// GetWidth() int
-	// GetHeight() int
+	GetWidth() int
+	GetHeight() int
 
 	// # Ideas for future methods
 	// * Get nearby entities * //
@@ -91,7 +91,17 @@ func (a *Agent) Decide() {
 	}
 }
 
-func (a *Agent) Act(e EnvironnementForAgent) {}
+func (a *Agent) Act(e EnvironnementForAgent) {
+	newPos := Position{
+		X: rand.Intn(e.GetWidth()),
+		Y: rand.Intn(e.GetHeight()),
+	}
+	e.Move(newPos)
+}
+
+func (a *Agent) GetId() AgentId {
+	return a.Id
+}
 
 /** PRIVATE METHODS **/
 

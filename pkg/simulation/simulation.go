@@ -2,9 +2,25 @@ package simulation
 
 import (
 	"encoding/json"
+	"fmt"
 )
 
+type State string
+
+const (
+	Running State = "running"
+	Paused  State = "paused"
+	Stopped State = "stopped"
+)
+
+var AllStates = []State{
+	Running,
+	Paused,
+	Stopped,
+}
+
 type Simulation struct {
+	State         State
 	Environnement *Environnement
 }
 
@@ -20,6 +36,8 @@ func (s *Simulation) Start() {
 		return
 	}
 	s.Environnement.StartAgents()
+	s.State = Running
+	fmt.Println("Simulation started with", len(s.Environnement.GetAllAgents()), "agents.")
 }
 
 // Stop stops all running agents.
@@ -30,15 +48,19 @@ func (s *Simulation) Stop() {
 	for _, a := range s.Environnement.GetAllAgents() {
 		a.Stop()
 	}
+	s.State = Stopped
+	fmt.Println("Simulation stopped.")
 }
 
 // Pause pauses the simulation
 func (s *Simulation) Pause() {
 	// Implementation for pausing the simulation
+	s.State = Paused
 }
 
 // Resume resumes the simulation
 func (s *Simulation) Resume() {
+	s.State = Running
 	// Implementation for resuming the simulation
 }
 
@@ -47,8 +69,12 @@ func (s *Simulation) Step() {
 	// Implementation for stepping through the simulation
 }
 
-// GetState returns the simulation state
-func (s *Simulation) GetState() *Simulation {
+func (s *Simulation) GetState() State {
+	return s.State
+}
+
+// returns the simulation state
+func (s *Simulation) GetSim() *Simulation {
 	return &Simulation{
 		Environnement: s.Environnement,
 	}
@@ -56,9 +82,18 @@ func (s *Simulation) GetState() *Simulation {
 
 // MarshalJSON marshals the simulation to JSON
 func (s *Simulation) MarshalJSON() ([]byte, error) {
-	grid, _ := json.Marshal(s.Environnement.Grid)
-	agents, _ := json.Marshal(s.Environnement.Agents)
-	build, _ := json.Marshal(s.Environnement.Buildings)
+	grid, err := json.Marshal(s.Environnement.Grid)
+	if err != nil {
+		return nil, err
+	}
+	agents, err := json.Marshal(s.Environnement.Agents)
+	if err != nil {
+		return nil, err
+	}
+	build, err := json.Marshal(s.Environnement.Buildings)
+	if err != nil {
+		return nil, err
+	}
 	return json.Marshal(struct {
 		Grid   json.RawMessage `json:"grid"`
 		Agents json.RawMessage `json:"agents"`

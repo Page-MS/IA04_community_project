@@ -4,7 +4,6 @@ import (
 	com "IA04/simulation/pkg/common"
 	"IA04/simulation/pkg/grid"
 	"encoding/json"
-	"slices"
 )
 
 // Concrete implementation of the environment
@@ -17,25 +16,17 @@ type Environnement struct {
 
 // Add an agent to the environment
 // TODO: check for duplicates
-func (e *Environnement) AddAgent(agent *com.Agent) {
+func (e *Environnement) AddAgent(agent *com.Agent, pos com.Position) {
 	e.Agents = append(e.Agents, agent)
+	e.Grid.AddAgentToCell(pos, agent)
 }
 
 // Create an EnvironnementForAgent for a specific agent
 // This way, each agent gets its own view of the environment
 func (e *Environnement) envForAgentFactory(agent *com.Agent) com.EnvironnementForAgent {
-	return &struct {
-		com.EnvironnementForAgent
-		moveAgent    func(com.Position)
-		getAllAgents func() []*com.Agent
-	}{
-		moveAgent:    moveAgentFatory(e, agent),
-		getAllAgents: e.GetAllAgents,
-	}
-}
-func moveAgentFatory(e *Environnement, agent *com.Agent) func(com.Position) {
-	return func(pos com.Position) {
-		e.Move(agent, pos)
+	return &envForAgent{
+		env:   e,
+		agent: agent,
 	}
 }
 
@@ -53,6 +44,12 @@ func (e *Environnement) RemoveAgent(agent *com.Agent) {
 	for i, a := range e.Agents {
 		if a.Id == agent.Id {
 			e.Agents = append(e.Agents[:i], e.Agents[i+1:]...)
+			// remove from grid
+			pos, ok := e.Grid.GetAgentPosition(agent)
+			if !ok {
+				return
+			}
+			e.Grid.RemoveAgentFromCell(pos, agent)
 			break
 		}
 	}
@@ -77,21 +74,12 @@ func (e *Environnement) GetAllAgents() []*com.Agent {
 func (e *Environnement) Do() {}
 
 func (e *Environnement) Move(agent *com.Agent, pos com.Position) bool {
-	// search for agent coordinates
-	w := e.Grid.Width()
-	h := e.Grid.Height()
-	for y := range h {
-		for x := range w {
-			cell, ok := e.Grid.GetCell(com.NewPosition(x, y))
-			if !ok {
-				continue
-			}
-			if slices.Contains(cell.GetAgentsOnCell(), agent) {
-				return e.Grid.MoveAgent(agent, com.NewPosition(x, y), pos)
-			}
-		}
+	currentPos, ok := e.Grid.GetAgentPosition(agent)
+	if !ok {
+		return false
 	}
-	return false
+	ok = e.Grid.MoveAgent(agent, currentPos, pos)
+	return ok
 }
 func NewEnvironnement(width, height int) *Environnement {
 	g := grid.NewGrid(width, height)
@@ -103,9 +91,18 @@ func NewEnvironnement(width, height int) *Environnement {
 }
 
 func (env Environnement) MarshalJSON() ([]byte, error) {
-	grid, _ := json.Marshal(env.Grid)
-	agents, _ := json.Marshal(env.Agents)
-	build, _ := json.Marshal(env.Buildings)
+	grid, err := json.Marshal(env.Grid)
+	if err != nil {
+		return nil, err
+	}
+	agents, err := json.Marshal(env.Agents)
+	if err != nil {
+		return nil, err
+	}
+	build, err := json.Marshal(env.Buildings)
+	if err != nil {
+		return nil, err
+	}
 	return json.Marshal(struct {
 		Grid   json.RawMessage `json:"grid"`
 		Agents json.RawMessage `json:"agents"`

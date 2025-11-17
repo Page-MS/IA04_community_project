@@ -6,7 +6,9 @@ type Simulation interface {
 	Pause()
 	Resume()
 	Step()
-	GetState() *simulation.Simulation
+	Stop()
+	GetState() simulation.State
+	GetSim() *simulation.Simulation
 	MarshalJSON() ([]byte, error)
 }
 
@@ -14,8 +16,8 @@ type InteractionBridge struct {
 	simulation Simulation
 }
 
-func NewInteractionBridge(sim Simulation) *InteractionBridge {
-	return &InteractionBridge{
+func NewInteractionBridge(sim Simulation) InteractionBridge {
+	return InteractionBridge{
 		simulation: sim,
 	}
 }
