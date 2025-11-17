@@ -8,7 +8,7 @@ import (
 
 // Concrete implementation of the environment
 type Environnement struct {
-	Grid   grid.Grid
+	Grid   *grid.Grid
 	Agents []*com.Agent
 	// Env keep track of contructed buildings, grid only have a reference to them
 	Buildings []*com.Building
@@ -73,6 +73,9 @@ func (e *Environnement) GetAllAgents() []*com.Agent {
 
 func (e *Environnement) Do() {}
 
+// Function passed to the agents to move themselves in the environment
+// This functions will validates if the move is possible (no building for example)
+// {@see grid.MoveAgent} to validate coord in grid bounds
 func (e *Environnement) Move(agent *com.Agent, pos com.Position) bool {
 	currentPos, ok := e.Grid.GetAgentPosition(agent)
 	if !ok {
@@ -84,14 +87,14 @@ func (e *Environnement) Move(agent *com.Agent, pos com.Position) bool {
 func NewEnvironnement(width, height int) *Environnement {
 	g := grid.NewGrid(width, height)
 	return &Environnement{
-		Grid:      g,
+		Grid:      &g,
 		Agents:    []*com.Agent{},
 		Buildings: []*com.Building{},
 	}
 }
 
-func (env Environnement) MarshalJSON() ([]byte, error) {
-	grid, err := json.Marshal(env.Grid)
+func (env *Environnement) MarshalJSON() ([]byte, error) {
+	grid, err := json.Marshal(&env.Grid)
 	if err != nil {
 		return nil, err
 	}
