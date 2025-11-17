@@ -45,7 +45,7 @@
     {#if grid.width === 0 || grid.height === 0 || error}
         <p class="text-white text-2xl animate-pulse">Waiting for simulation data...</p>
     {:else}
-        <div class="flex flex-col gap-4 text-gray-200">
+        <div class="flex flex-col gap-4 text-gray-200 h-full">
             <Canvas {grid} />
             <nav>
                 <button class="px-4 py-2 bg-gray-500 hover:bg-gray-400 rounded cursor-pointer"
@@ -54,9 +54,9 @@
                     Stop Simulation
                 </button>
             </nav>
-            <div>
+            <div class="h-full overflow-auto">
                 <h2>Position des agents :</h2>
-                <ul>    
+                <ul class="overflow-auto">
                     {#each Object.entries(grid.agent_positions) as [id, pos]}
                         <li>Agent ID: {id}, Position: (x: {pos.x}, y: {pos.y})</li>
                     {/each}
