@@ -9,7 +9,7 @@ interface Agent {
     Mood: string;
 }
 interface Building {
-    type: string;
+    Type: string;
 }
 interface Grid {
     width: number;
