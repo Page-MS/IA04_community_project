@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { Simu } from "$types";
+    import { onMount } from "svelte";
 
     interface Props {
         grid: Simu["grid"];
@@ -11,23 +12,45 @@
     const cellSize = 30;
 
     // --- Dessin de la grille ---
-    function drawGrid() {
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
         for (let y = 0; y < grid.height; y++) {
-            for (let x = 0; x < grid.width ; x++) {
+            for (let x = 0; x < grid.width; x++) {
                 const cell = grid.cells[y][x];
                 ctx.fillStyle = "white";
-                if ((cell?.agents_on_cell?.length ?? 0) > 0) {
-                    ctx.fillStyle = "red";
+                if (cell.building) {
+                    ctx.fillStyle = "gray";
+                    ctx.fillRect(x * cellSize, y * cellSize, cellSize, cellSize);
+                    ctx.fillStyle = "white";
+                    ctx.textAlign = "center";
+                    ctx.fillText(cell.building?.Type, x * cellSize + cellSize / 2, y * cellSize + cellSize / 3);
                 }
-                ctx.fillRect(x * cellSize, y * cellSize, cellSize, cellSize);
             }
         }
+
+        for (const [id, pos] of Object.entries(grid.agent_positions)) {
+            ctx.fillStyle = "blue";
+            ctx.beginPath();
+            ctx.arc(
+                pos.x * cellSize + cellSize / 2,
+                pos.y * cellSize + cellSize / 2,
+                cellSize / 4,
+                0,
+                Math.PI * 2
+            );
+            ctx.fill();
+            ctx.fillStyle = "white";
+            ctx.textAlign = "center";
+            ctx.fillText(id.toString(), pos.x * cellSize + cellSize / 2, pos.y * cellSize + cellSize);
+        }
+        
+        requestAnimationFrame(draw);
     }
 
-    $effect(() => {
+    onMount(() => {
         ctx = canvas.getContext("2d")!;
-        drawGrid();
-    })
+        requestAnimationFrame(draw);
+    });
 </script>
 
 <canvas
