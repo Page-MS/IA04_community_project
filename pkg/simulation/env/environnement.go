@@ -19,7 +19,6 @@ type Environnement struct {
 func (e *Environnement) AddAgent(agent *com.Agent, pos com.Position) {
 	e.Agents = append(e.Agents, agent)
 	e.Grid.AddAgentToCell(pos, agent)
-	agent.Coords = pos
 }
 
 // Create an EnvironnementForAgent for a specific agent
@@ -83,7 +82,6 @@ func (e *Environnement) Move(agent *com.Agent, pos com.Position) bool {
 		return false
 	}
 	ok = e.Grid.MoveAgent(agent, currentPos, pos)
-	agent.Coords = pos
 	return ok
 }
 func NewEnvironnement(width, height int) *Environnement {
