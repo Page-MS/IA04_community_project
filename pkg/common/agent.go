@@ -9,7 +9,7 @@ import (
 // Represents the environment as perceived by an agent
 type EnvironnementForAgent interface {
 	Move(newPos Position) bool
-	// GetPosition() Position
+	GetPosition() (Position, bool)
 	// GetPositionOf(agentId AgentId) (Position, bool)
 	GetAllAgents() []*Agent
 	// GetAllBuildings() []*Building
@@ -39,6 +39,10 @@ type Agent struct {
 	Traits []Trait
 	Mood   Mood
 	stopCh chan struct{}
+	pos    *Position
+	// Objection Stuct here
+	// Home pointer here
+	// Workplace pointer here
 }
 
 /** PUBLIC METHODS **/
@@ -75,7 +79,12 @@ func (a *Agent) Stop() {
 	a.stopCh = nil
 }
 
-func (a *Agent) Percept(e EnvironnementForAgent) {}
+func (a *Agent) Percept(e EnvironnementForAgent) {
+	pos, ok := e.GetPosition()
+	if ok {
+		a.pos = &pos
+	}
+}
 
 func (a *Agent) Decide() {
 	var proposition = Proposition{
@@ -92,10 +101,14 @@ func (a *Agent) Decide() {
 }
 
 func (a *Agent) Act(e EnvironnementForAgent) {
-	newPos := Position{
-		X: rand.Intn(e.GetWidth()),
-		Y: rand.Intn(e.GetHeight()),
+	currPos := a.pos
+	if currPos == nil {
+		return
 	}
+	// Integrate pathfinding here
+	newPos := *currPos
+	newPos.X += int(rand.Intn(3)) - 1 // move -1, 0 or +1 in X
+	newPos.Y += int(rand.Intn(3)) - 1 // move -1, 0 or +1 in Y
 	e.Move(newPos)
 }
 

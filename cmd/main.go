@@ -41,7 +41,7 @@ func main() {
 
 func CreateSimulation() *sim.Simulation {
 	simu := sim.NewSimulation(15, 15)
-	_ = CreateNAgents(simu, 400)
+	_ = CreateNAgents(simu, 4)
 	return simu
 }
 

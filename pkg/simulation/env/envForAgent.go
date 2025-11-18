@@ -11,6 +11,10 @@ func (ea *envForAgent) Move(pos com.Position) bool {
 	return ea.env.Move(ea.agent, pos)
 }
 
+func (ea *envForAgent) GetPosition() (com.Position, bool) {
+	return ea.env.Grid.GetAgentPosition(ea.agent)
+}
+
 func (ea *envForAgent) GetAllAgents() []*com.Agent {
 	return ea.env.GetAllAgents()
 }
