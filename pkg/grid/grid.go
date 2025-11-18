@@ -79,6 +79,8 @@ func (g *Grid) RemoveBuildingFromCell(pos com.Position) (ok bool) {
 	return true
 }
 
+// MoveAgent moves an agent from one cell to another
+// Validates inputs only relative to grid bounds
 func (g *Grid) MoveAgent(agent *com.Agent, from, to com.Position) (ok bool) {
 	if !g.validateCoordinates(from) || !g.validateCoordinates(to) {
 		return false
@@ -110,7 +112,7 @@ func (g *Grid) String() string {
 	return result
 }
 
-func (g Grid) MarshalJSON() ([]byte, error) {
+func (g *Grid) MarshalJSON() ([]byte, error) {
 	g.Lock()
 	defer g.Unlock()
 	gridJSON := struct {

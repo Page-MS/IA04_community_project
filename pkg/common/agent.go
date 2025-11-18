@@ -9,7 +9,7 @@ import (
 // Represents the environment as perceived by an agent
 type EnvironnementForAgent interface {
 	Move(newPos Position) bool
-	// GetPosition() Position
+	GetPosition() (Position, bool)
 	// GetPositionOf(agentId AgentId) (Position, bool)
 	GetAllAgents() []*Agent
 	// GetAllBuildings() []*Building
@@ -41,7 +41,10 @@ type Agent struct {
 	stopCh     chan struct{}
 	willObject bool
 	objection  Objection
-	Coords     Position
+	pos        *Position
+	// Objection Stuct here
+	// Home pointer here
+	// Workplace pointer here
 }
 
 /** PUBLIC METHODS **/
@@ -78,7 +81,12 @@ func (a *Agent) Stop() {
 	a.stopCh = nil
 }
 
-func (a *Agent) Percept(e EnvironnementForAgent) {}
+func (a *Agent) Percept(e EnvironnementForAgent) {
+	pos, ok := e.GetPosition()
+	if ok {
+		a.pos = &pos
+	}
+}
 
 func (a *Agent) Decide() {
 	var proposition = Proposition{
@@ -98,10 +106,14 @@ func (a *Agent) Decide() {
 }
 
 func (a *Agent) Act(e EnvironnementForAgent) {
-	newPos := Position{
-		X: rand.Intn(e.GetWidth()),
-		Y: rand.Intn(e.GetHeight()),
+	currPos := a.pos
+	if currPos == nil {
+		return
 	}
+	// Integrate pathfinding here
+	newPos := *currPos
+	newPos.X += int(rand.Intn(3)) - 1 // move -1, 0 or +1 in X
+	newPos.Y += int(rand.Intn(3)) - 1 // move -1, 0 or +1 in Y
 	e.Move(newPos)
 	if a.willObject {
 		a.emitObjection()
@@ -143,8 +155,8 @@ func (a *Agent) getTraitObjectionScore(trait Trait, proposition Proposition) flo
 	}
 	// Ponderate score by closeness to the agent
 	// The closer the proposition is, the higher the score
-	dx := float64(proposition.Coords.X - a.Coords.X)
-	dy := float64(proposition.Coords.Y - a.Coords.Y)
+	dx := float64(proposition.Coords.X - a.pos.X)
+	dy := float64(proposition.Coords.Y - a.pos.Y)
 	distance := (dx*dx + dy*dy)
 	if distance < 1.0 {
 		distance = 1.0

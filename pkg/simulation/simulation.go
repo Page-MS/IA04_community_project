@@ -1,6 +1,7 @@
 package simulation
 
 import (
+	env "IA04/simulation/pkg/simulation/env"
 	"encoding/json"
 	"fmt"
 )
@@ -21,12 +22,12 @@ var AllStates = []State{
 
 type Simulation struct {
 	State         State
-	Environnement *Environnement
+	Environnement *env.Environnement
 }
 
 func NewSimulation(width, height int) *Simulation {
 	return &Simulation{
-		Environnement: NewEnvironnement(width, height),
+		Environnement: env.NewEnvironnement(width, height),
 	}
 }
 
