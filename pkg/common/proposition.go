@@ -1,5 +1,9 @@
 package common
 
+import (
+	"fmt"
+)
+
 // * PropositionKind represents different kinds of propositions in the simulation.
 type PropositionKind int
 
@@ -13,4 +17,9 @@ type Proposition struct {
 	BuildingType Building
 	Kind         PropositionKind
 	Coords       Position
+}
+
+func logProposition(p Proposition) {
+	fmt.Printf("Proposition(Id: %d, Kind: %d, BuildingType: %d, Coords: (%d,%d))\n",
+		p.Id, p.Kind, p.BuildingType.Type, p.Coords.X, p.Coords.Y)
 }
