@@ -10,11 +10,12 @@ import (
 type EnvironnementForAgent interface {
 	Move(newPos Position) bool
 	GetPosition() (Position, bool)
-	// GetPositionOf(agentId AgentId) (Position, bool)
+	GetPositionOf(agentId AgentId) (Position, bool)
 	GetAllAgents() []*Agent
 	// GetAllBuildings() []*Building
 	GetWidth() int
 	GetHeight() int
+	GetBuildingPosition(buildType BuildingType) (Position, bool)
 
 	// # Ideas for future methods
 	// * Get nearby entities * //
@@ -33,12 +34,35 @@ type EnvironnementForAgent interface {
 
 type AgentId string
 
+// Définir les professions
+type Profession string
+
+const (
+	ProfessionTeacher  Profession = "Teacher"
+	ProfessionDoctor   Profession = "Doctor"
+	ProfessionWorker   Profession = "FactoryWorker"
+	ProfessionResident Profession = "Resident"
+)
+
+// Mapper les professions vers un building
+var ProfessionBuildingMap = map[Profession]BuildingType{
+	ProfessionTeacher:  BuildingTypeSchool,
+	ProfessionDoctor:   BuildingTypeHospital,
+	ProfessionWorker:   BuildingTypeFactory,
+	ProfessionResident: BuildingTypeHome,
+}
+
 type Agent struct {
 	Id         AgentId
 	Name       string
 	Traits     []Trait
 	Mood       Mood
 	stopCh     chan struct{}
+
+	Path      []Position // chemin calculé
+	PathIndex int        // position actuelle dans le chemin
+	Profession Profession
+
 	willObject bool
 	objection  Objection
 	pos        *Position
@@ -88,6 +112,7 @@ func (a *Agent) Percept(e EnvironnementForAgent) {
 	}
 }
 
+// Decide processes the agent's decision-making logic
 func (a *Agent) Decide() {
 	var proposition = Proposition{
 		Id:           1,
@@ -105,23 +130,56 @@ func (a *Agent) Decide() {
 	}
 }
 
+// Agent comportement
 func (a *Agent) Act(e EnvironnementForAgent) {
-	currPos := a.pos
-	if currPos == nil {
+	currentPos, ok := e.GetPositionOf(a.Id)
+	if !ok {
+		fmt.Println("❌ Impossible d'obtenir la position de", a.Id)
 		return
 	}
-	// Integrate pathfinding here
-	newPos := *currPos
-	newPos.X += int(rand.Intn(3)) - 1 // move -1, 0 or +1 in X
-	newPos.Y += int(rand.Intn(3)) - 1 // move -1, 0 or +1 in Y
-	e.Move(newPos)
-	if a.willObject {
-		a.emitObjection()
-		fmt.Printf("************************************************************Objection emited by %s \n", a.Id)
-		logProposition(a.objection.propositionNouvelle)
-		a.willObject = false
+
+	// Vérifier si agent est déjà arrivé
+	buildingType, ok := ProfessionBuildingMap[a.Profession]
+	if !ok {
+		fmt.Println("❌ Profession inconnue pour l'agent", a.Id)
+		return
+	}
+
+	destination, ok := e.GetBuildingPosition(buildingType)
+	if !ok {
+		fmt.Println("❌ Impossible de trouver le bâtiment pour", a.Id)
+		return
+	}
+
+	if currentPos == destination {
+		debugLog("Agent %s est déjà arrivé à destination (%v). Aucun nouveau chemin.", a.Id, destination)
+		a.Path = nil
+		return
+	}
+
+	// Si pas encore de chemin ou chemin terminé → recalcul
+	if len(a.Path) == 0 || a.PathIndex >= len(a.Path) {
+		debugLog("Agent %s recalcul du chemin %v -> %v", a.Id, currentPos, destination)
+		a.Path = AStar(currentPos, destination, e, a.Id)
+		a.PathIndex = 0
+		if a.Path == nil {
+			debugLog("Agent %s : aucun chemin trouvé", a.Id)
+			return
+		}
+	}
+
+	// Déplacement
+	if a.PathIndex < len(a.Path) {
+		nextPos := a.Path[a.PathIndex]
+		if e.Move(nextPos) {
+			a.PathIndex++
+		} else {
+			debugLog("Agent %s bloqué à %v, recalcul du chemin", a.Id, nextPos)
+			a.Path = nil
+		}
 	}
 }
+
 
 func (a *Agent) GetId() AgentId {
 	return a.Id

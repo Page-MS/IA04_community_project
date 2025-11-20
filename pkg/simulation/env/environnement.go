@@ -12,6 +12,7 @@ type Environnement struct {
 	Agents []*com.Agent
 	// Env keep track of contructed buildings, grid only have a reference to them
 	Buildings []*com.Building
+	Positions map[com.AgentId]com.Position
 }
 
 // Add an agent to the environment
@@ -90,6 +91,7 @@ func NewEnvironnement(width, height int) *Environnement {
 		Grid:      &g,
 		Agents:    []*com.Agent{},
 		Buildings: []*com.Building{},
+		Positions: make(map[com.AgentId]com.Position),
 	}
 }
 
@@ -106,13 +108,26 @@ func (env *Environnement) MarshalJSON() ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	positions, err := json.Marshal(env.Positions)
+	if err != nil {
+		return nil, err
+	}
 	return json.Marshal(struct {
-		Grid   json.RawMessage `json:"grid"`
-		Agents json.RawMessage `json:"agents"`
-		Build  json.RawMessage `json:"buildings"`
+		Grid     json.RawMessage `json:"grid"`
+		Agents   json.RawMessage `json:"agents"`
+		Build    json.RawMessage `json:"buildings"`
+		Positions json.RawMessage `json:"positions"`
 	}{
-		Grid:   grid,
-		Agents: agents,
-		Build:  build,
+		Grid:     grid,
+		Agents:   agents,
+		Build:    build,
+		Positions: positions,
 	})
 }
+
+// Renvoie la position d'un agent par son ID
+func (e *Environnement) GetAgentPositionById(agentId com.AgentId) (com.Position, bool) {
+	pos, ok := e.Positions[agentId]
+	return pos, ok
+}
+

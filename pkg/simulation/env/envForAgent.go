@@ -26,3 +26,21 @@ func (ea *envForAgent) GetWidth() int {
 func (ea *envForAgent) GetHeight() int {
 	return ea.env.Grid.Height()
 }
+
+func (ea *envForAgent) GetPositionOf(agentId com.AgentId) (com.Position, bool) {
+    return ea.env.Grid.GetAgentPosition(ea.env.GetAgentById(agentId))
+}
+
+func (ea *envForAgent) GetBuildingPosition(buildType com.BuildingType) (com.Position, bool) {
+    // Parcours tous les bâtiments connus dans l'environnement
+    for _, b := range ea.env.Buildings {
+        if  b.Type == buildType {
+            return ea.env.Grid.GetBuildingPosition(b.Type)
+        }
+    }
+    return com.Position{}, false
+}
+
+
+
+

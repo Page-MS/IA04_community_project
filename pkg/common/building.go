@@ -7,6 +7,8 @@ const (
 	BuildingTypeSchool   BuildingType = "School"
 	BuildingTypeHospital BuildingType = "Hospital"
 	BuildingTypeFactory  BuildingType = "Factory"
+	BuildingTypeHome     BuildingType = "Home"
+
 )
 
 type Stat string
@@ -45,5 +47,12 @@ var BuildingStats = map[BuildingType]map[Stat]float64{
 		StatEducation:    0.0,
 		StatHealthcare:   0.0,
 		StatProductivity: 100.0,
+	},
+	BuildingTypeHome: {
+		StatNoise:        10.0,
+		StatPollution:    10.0,
+		StatEducation:    20.0,
+		StatHealthcare:   20.0,
+		StatProductivity: 0.0,
 	},
 }

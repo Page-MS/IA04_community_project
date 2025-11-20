@@ -10,12 +10,14 @@ import (
 // with width * height cells
 // readonly
 type Grid struct {
-	width  int
-	height int
-	cells  [][]Cell
-	agtPos map[*com.Agent]com.Position
-	sync.RWMutex
+    width  int
+    height int
+    cells  [][]Cell
+    agtPos map[*com.Agent]com.Position
+    buildingPos map[com.Position]*com.Building
+    sync.RWMutex
 }
+
 
 func (g *Grid) validateCoordinates(pos com.Position) bool {
 	return pos.X >= 0 && pos.X < g.width && pos.Y >= 0 && pos.Y < g.height
@@ -151,3 +153,18 @@ func NewGrid(width, height int) Grid {
 		agtPos: make(map[*com.Agent]com.Position),
 	}
 }
+
+func (g *Grid) GetBuildingPosition(buildType com.BuildingType) (com.Position, bool) {
+    g.RLock()
+    defer g.RUnlock()
+    for y := 0; y < g.height; y++ {
+        for x := 0; x < g.width; x++ {
+            b := g.cells[y][x].GetBuilding()
+            if b != nil && b.Type == buildType {
+                return com.Position{X: x, Y: y}, true
+            }
+        }
+    }
+    return com.Position{}, false
+}
+
