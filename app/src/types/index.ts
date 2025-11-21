@@ -2,7 +2,7 @@ interface Position {
     x: number;
     y: number;
 }
-interface Agent {
+export interface Agent {
     Id: string;
     Name: string;
     Traits: string[];
