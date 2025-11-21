@@ -70,41 +70,57 @@ func CreateSimulation() *sim.Simulation {
 func CreateNAgents(simu *sim.Simulation, n int) []*com.Agent {
 	agents := make([]*com.Agent, n)
 	for i := 0; i < n/4; i++ {
+		var trait com.Trait
+		if len(com.AllTraits) > 0 {
+			trait = com.AllTraits[i%len(com.AllTraits)]
+		}
 		agent := &com.Agent{
-			Id:     com.AgentId(fmt.Sprintf("agent_%d", i+1)),
-			Name:   fmt.Sprintf("Agent %d", i+1),
-			Traits: []com.Trait{com.Trait(fmt.Sprintf("Trait_%d", (i%5)+1))},
+			Id:         com.AgentId(fmt.Sprintf("agent_%d", i+1)),
+			Name:       fmt.Sprintf("Agent %d", i+1),
+			Traits:     []com.Trait{trait},
 			Profession: com.ProfessionWorker,
 		}
 		agents[i] = agent
 		simu.Environnement.AddAgent(agent, com.Position{X: i % simu.Environnement.Grid.Width(), Y: i / simu.Environnement.Grid.Width()})
 	}
 
-	for i := n / 4; i < n / 2; i++ {
+	for i := n / 4; i < n/2; i++ {
+		var trait com.Trait
+		if len(com.AllTraits) > 0 {
+			trait = com.AllTraits[i%len(com.AllTraits)]
+		}
 		agent := &com.Agent{
-			Id:     com.AgentId(fmt.Sprintf("agent_%d", i+1)),
-			Name:   fmt.Sprintf("Agent %d", i+1),
-			Traits: []com.Trait{com.Trait(fmt.Sprintf("Trait_%d", (i%5)+1))},
+			Id:         com.AgentId(fmt.Sprintf("agent_%d", i+1)),
+			Name:       fmt.Sprintf("Agent %d", i+1),
+			Traits:     []com.Trait{trait},
 			Profession: com.ProfessionResident,
 		}
 		agents[i] = agent
 		simu.Environnement.AddAgent(agent, com.Position{X: i % simu.Environnement.Grid.Width(), Y: i / simu.Environnement.Grid.Width()})
 	}
-	for i := n / 2; i < n * 3 / 4; i++ {
+	for i := n / 2; i < n*3/4; i++ {
+		var trait com.Trait
+		if len(com.AllTraits) > 0 {
+			trait = com.AllTraits[i%len(com.AllTraits)]
+		}
 		agent := &com.Agent{
-			Id:     com.AgentId(fmt.Sprintf("agent_%d", i+1)),
-			Name:   fmt.Sprintf("Agent %d", i+1),
-			Traits: []com.Trait{com.Trait(fmt.Sprintf("Trait_%d", (i%5)+1))},
+			Id:         com.AgentId(fmt.Sprintf("agent_%d", i+1)),
+			Name:       fmt.Sprintf("Agent %d", i+1),
+			Traits:     []com.Trait{trait},
 			Profession: com.ProfessionTeacher,
 		}
 		agents[i] = agent
 		simu.Environnement.AddAgent(agent, com.Position{X: i % simu.Environnement.Grid.Width(), Y: i / simu.Environnement.Grid.Width()})
 	}
 	for i := n * 3 / 4; i < n; i++ {
+		var trait com.Trait
+		if len(com.AllTraits) > 0 {
+			trait = com.AllTraits[i%len(com.AllTraits)]
+		}
 		agent := &com.Agent{
-			Id:     com.AgentId(fmt.Sprintf("agent_%d", i+1)),
-			Name:   fmt.Sprintf("Agent %d", i+1),
-			Traits: []com.Trait{com.Trait(fmt.Sprintf("Trait_%d", (i%5)+1))},
+			Id:         com.AgentId(fmt.Sprintf("agent_%d", i+1)),
+			Name:       fmt.Sprintf("Agent %d", i+1),
+			Traits:     []com.Trait{trait},
 			Profession: com.ProfessionDoctor,
 		}
 		agents[i] = agent
