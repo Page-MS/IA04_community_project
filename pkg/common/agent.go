@@ -53,15 +53,18 @@ var ProfessionBuildingMap = map[Profession]BuildingType{
 }
 
 type Agent struct {
-	Id         AgentId
-	Name       string
-	Traits     []Trait
-	Mood       Mood
-	stopCh     chan struct{}
+	Id     AgentId
+	Name   string
+	Traits []Trait
+	Mood   Mood
+	stopCh chan struct{}
 
-	Path      []Position // chemin calculé
-	PathIndex int        // position actuelle dans le chemin
+	Path       []Position // chemin calculé
+	PathIndex  int        // position actuelle dans le chemin
 	Profession Profession
+
+	NbAgentsPerçus int
+	AgentsCroises  []*Agent
 
 	willObject bool
 	objection  Objection
@@ -110,6 +113,8 @@ func (a *Agent) Percept(e EnvironnementForAgent) {
 	if ok {
 		a.pos = &pos
 	}
+	a.NbAgentsPerçus = len(e.GetAllAgents())
+	// We note the list of all of the agents near us
 }
 
 // Decide processes the agent's decision-making logic
@@ -179,7 +184,6 @@ func (a *Agent) Act(e EnvironnementForAgent) {
 		}
 	}
 }
-
 
 func (a *Agent) GetId() AgentId {
 	return a.Id
