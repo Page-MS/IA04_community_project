@@ -1,5 +1,5 @@
 <script lang="ts">
-    import Canvas from "$lib/components/Canvas.svelte";
+    import IsoCanvas from "$lib/components/IsoCanvas.svelte";
     import { onDestroy } from "svelte";
 
     import type { Simu } from "../types";
@@ -10,6 +10,7 @@
         cells: [],
         agent_positions: {},
     });
+    let simu: Simu | undefined = $state()
 
     let error = $state(false);
 
@@ -17,10 +18,10 @@
     stream.onmessage = (e) => {
         const data: { data: Simu } = JSON.parse(e.data);
         grid = data.data.grid;
+        simu = data.data
         error = false;
     };
     stream.onerror = (e) => {
-        console.error("Error receiving simulation data:", e);
         error = true;
     };
 
@@ -42,26 +43,9 @@
 </script>
 
 <main class="h-screen w-screen bg-gray-800 flex items-center justify-center">
-    {#if grid.width === 0 || grid.height === 0 || error}
+    {#if (grid.width === 0 || grid.height === 0 || error)}
         <p class="text-white text-2xl animate-pulse">Waiting for simulation data...</p>
-    {:else}
-        <div class="flex flex-col gap-4 text-gray-200 h-full">
-            <Canvas {grid} />
-            <nav>
-                <button class="px-4 py-2 bg-gray-500 hover:bg-gray-400 rounded cursor-pointer"
-                    onclick={stopSim}
-                    >
-                    Stop Simulation
-                </button>
-            </nav>
-            <div class="h-full overflow-auto">
-                <h2>Position des agents :</h2>
-                <ul class="overflow-auto">
-                    {#each Object.entries(grid.agent_positions) as [id, pos]}
-                        <li>Agent ID: {id}, Position: (x: {pos.x}, y: {pos.y})</li>
-                    {/each}
-                </ul>
-            </div>
-        </div>
+    {:else if simu}
+        <IsoCanvas {simu} {grid} />
     {/if}
 </main>

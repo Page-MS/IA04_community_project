@@ -1,6 +1,7 @@
 package front
 
 import (
+	com "IA04/simulation/pkg/common"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -44,7 +45,7 @@ func (s *Server) sendSimuStateSSE(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Send update to front every x ms
-	ticker := time.NewTicker(100 * time.Millisecond)
+	ticker := time.NewTicker(com.UpdateInterval)
 	defer ticker.Stop()
 
 	for {
