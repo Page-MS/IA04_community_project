@@ -25,12 +25,12 @@
 <HTML position={[pos.x, 2, pos.y]} center>
     <div class=" pointer-events-none">
         <span class="w-full text-gray-200 flex text-nowrap">
-            {agt.Name} ({x.toFixed(0)}:{y.toFixed(0)})
+            {agt.name} ({x.toFixed(0)}:{y.toFixed(0)})
         </span>
     </div>
 </HTML>
 <T.PointLight color={'white'} intensity={5} position={[pos.x, 2, pos.y]} />
 <T.Mesh position={[pos.x, .8, pos.y]} >
-    <T.CapsuleGeometry args={[.5, 1, 16, 16]} />
-    <T.MeshPhongMaterial color={'black'} />
+    <T.BoxGeometry args={[.5, .5, .5]} />
+    <T.MeshBasicMaterial color={'black'} />
 </T.Mesh>

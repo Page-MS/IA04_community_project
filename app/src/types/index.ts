@@ -3,19 +3,20 @@ interface Position {
     y: number;
 }
 export interface Agent {
-    Id: string;
-    Name: string;
-    Traits: string[];
-    Mood: string;
+    id: string;
+    name: string;
+    traits: string[];
+    mood: string;
 }
-interface Building {
+export interface Building {
     Type: string;
 }
 interface Grid {
     width: number;
     height: number;
     cells: Cell[][];
-    agent_positions: Record<Agent['Id'], Position>;
+    agent_positions: Record<Agent['id'], Position>;
+    building_positions: Record<Building['Type'], Position>;
 }
 interface Cell {
     x: number;

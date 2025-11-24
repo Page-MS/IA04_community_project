@@ -1,6 +1,7 @@
 package common
 
 import (
+	"encoding/json"
 	"fmt"
 	"math/rand"
 	"time"
@@ -76,6 +77,29 @@ type Agent struct {
 }
 
 /** PUBLIC METHODS **/
+
+func (a *Agent) MarshalJSON() ([]byte, error) {
+	agtCroises := []AgentId{}
+	for _, agt := range a.AgentsCroises {
+		agtCroises = append(agtCroises, agt.Id)
+	}
+	agentJSON := struct {
+		Id            AgentId    `json:"id"`
+		Name          string     `json:"name"`
+		Traits        []Trait    `json:"traits"`
+		Mood          Mood       `json:"mood"`
+		Profession    Profession `json:"profession"`
+		AgentsCroises []AgentId  `json:"agents_croises,omitempty"`
+	}{
+		Id:            a.Id,
+		Name:          a.Name,
+		Traits:        a.Traits,
+		Mood:          a.Mood,
+		Profession:    a.Profession,
+		AgentsCroises: agtCroises,
+	}
+	return json.Marshal(agentJSON)
+}
 
 // Start launches a goroutine running the percept->decide->act loop for the agent.
 // It returns immediately. Use Stop() to end the loop.
