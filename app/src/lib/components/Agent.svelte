@@ -1,8 +1,9 @@
 <script lang="ts">
-    import { T } from "@threlte/core";
-    import { HTML } from "@threlte/extras";
+    import { HTML, Instance } from "@threlte/extras";
     import { AgentInstance } from "$lib/stores/AgentInstance.svelte";
+    import { Color, Group } from "three";
     import type { Agent } from "$types";
+    import { T } from "@threlte/core";
 
     interface Props {
         x: number;
@@ -22,15 +23,27 @@
     })
 </script>
 
-<HTML position={[pos.x, 2, pos.y]} center>
-    <div class=" pointer-events-none">
-        <span class="w-full text-gray-200 flex text-nowrap">
-            {agt.name} ({x.toFixed(0)}:{y.toFixed(0)})
-        </span>
-    </div>
-</HTML>
-<T.PointLight color={'white'} intensity={5} position={[pos.x, 2, pos.y]} />
-<T.Mesh position={[pos.x, .8, pos.y]} >
-    <T.BoxGeometry args={[.5, .5, .5]} />
-    <T.MeshBasicMaterial color={'black'} />
-</T.Mesh>
+<T.Group>
+    <Instance
+        color={instance.color}
+        scale={instance.scale.current}
+        onpointerenter={() => {
+            instance.color = new Color("red");
+            instance.scale.set(1.2);
+        }}
+        onpointerleave={() => {
+            instance.color = new Color("black");
+            instance.scale.set(1);
+        }}
+        position={[pos.x, pos.z, pos.y]} >
+    </Instance>
+
+    <HTML position={[pos.x, 2, pos.y]} center>
+        <div class=" pointer-events-none select-none">
+            <span class="w-full text-gray-200 flex text-nowrap">
+                {agt.name} ({x.toFixed(0)}:{y.toFixed(0)})
+            </span>
+        </div>
+    </HTML>
+</T.Group>
+
