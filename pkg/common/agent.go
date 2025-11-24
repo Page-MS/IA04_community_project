@@ -255,7 +255,7 @@ func (a *Agent) computeProbabilityToMakeAnObjection(proposition Proposition) flo
 }
 
 func (a *Agent) emitObjection() {}
-func (a *Agent) decideObjection(proposition Proposition, previousObjectionScore float64) Objection {
+func (a *Agent) decideObjection(proposition Proposition) Objection {
 	logProposition(proposition)
 	var objection = Objection{
 		id:                 "1",
@@ -265,9 +265,9 @@ func (a *Agent) decideObjection(proposition Proposition, previousObjectionScore 
 	// Available building types to choose from
 	buildingTypes := []BuildingType{BuildingTypeSchool, BuildingTypeHospital, BuildingTypeFactory}
 
-	var objectionScore = previousObjectionScore
+	var objectionScore = a.probabilityToMakeAnObjection
 	// We check if changing a component of the proposition lower enough the probability to make an objection
-	for objectionScore >= previousObjectionScore {
+	for objectionScore >= a.probabilityToMakeAnObjection {
 		// We try to change the building type then the coords and we see which one lower the most the objection score
 		newBuildingType := buildingTypes[rand.Intn(len(buildingTypes))]
 		newProposition := Proposition{
@@ -281,6 +281,7 @@ func (a *Agent) decideObjection(proposition Proposition, previousObjectionScore 
 		if newObjectionScore < objectionScore {
 			objectionScore = newObjectionScore
 			objection.propositionNouvelle = newProposition
+			a.probabilityToMakeAnObjection = objectionScore
 			logProposition(objection.propositionNouvelle)
 		}
 		newCoords := Position{
@@ -298,6 +299,7 @@ func (a *Agent) decideObjection(proposition Proposition, previousObjectionScore 
 		if newObjectionScore < objectionScore {
 			objectionScore = newObjectionScore
 			objection.propositionNouvelle = newProposition
+			a.probabilityToMakeAnObjection = objectionScore
 			logProposition(objection.propositionNouvelle)
 		}
 
