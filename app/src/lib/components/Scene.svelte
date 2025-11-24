@@ -47,4 +47,3 @@
 <T.PointLight position={[grid.width, 2, 0]} color='#FFFFFF' intensity={20} />
 <T.PointLight position={[0, 2, grid.height]} color='#FFFFFF' intensity={20} />
 <T.PointLight position={[grid.width, 2, grid.height]} color='#FFFFFF' intensity={20} />
-
