@@ -3,6 +3,7 @@
     import { InstancedMesh, Instance } from "@threlte/extras";
     import CellInstance from "$lib/stores/CellInstance.svelte";
     import { Color } from "three";
+    import { selectionStore } from "$lib/stores/Selection.svelte";
     import type { Simu } from "$types";
 
     interface Props {
@@ -47,6 +48,9 @@
             }}
             onpointerleave={() => {
                 instance.y.set(0)
+            }}
+            onclick={() => {
+                selectionStore.selectCell(grid.cells[instance.z / gap][instance.x / gap]);
             }}
         >
         </Instance>

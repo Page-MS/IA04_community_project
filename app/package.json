@@ -26,6 +26,7 @@
 	"dependencies": {
 		"@threlte/core": "^8.3.0",
 		"@threlte/extras": "^9.7.0",
+		"lucide-svelte": "^0.554.0",
 		"svelte-tweakpane-ui": "^1.5.11",
 		"three": "^0.181.2"
 	}

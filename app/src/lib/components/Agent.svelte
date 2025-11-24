@@ -1,9 +1,10 @@
 <script lang="ts">
     import { HTML, Instance } from "@threlte/extras";
     import { AgentInstance } from "$lib/stores/AgentInstance.svelte";
-    import { Color, Group } from "three";
+    import { Color } from "three";
     import type { Agent } from "$types";
     import { T } from "@threlte/core";
+    import { selectionStore } from "$lib/stores/Selection.svelte";
 
     interface Props {
         x: number;
@@ -34,6 +35,9 @@
         onpointerleave={() => {
             instance.color = new Color("black");
             instance.scale.set(1);
+        }}
+        onclick={() => {
+            selectionStore.selectAgent(agt);
         }}
         position={[pos.x, pos.z, pos.y]} >
     </Instance>
