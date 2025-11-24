@@ -15,6 +15,7 @@ type Stat string
 
 type Building struct {
 	Type BuildingType
+	Position Position
 }
 
 // Building stats
@@ -55,4 +56,12 @@ var BuildingStats = map[BuildingType]map[Stat]float64{
 		StatHealthcare:   20.0,
 		StatProductivity: 0.0,
 	},
+}
+
+func (b *Building) GetPosition() Position {
+	return b.Position
+}
+
+func (b *Building) SetPosition(pos Position) {
+	b.Position = pos
 }

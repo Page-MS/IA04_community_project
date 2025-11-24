@@ -10,12 +10,13 @@ import (
 // with width * height cells
 // readonly
 type Grid struct {
-	width       int
-	height      int
-	cells       [][]Cell
-	agtPos      map[*com.Agent]com.Position
-	buildingPos map[com.Position]*com.Building
-	sync.RWMutex
+    width  int
+    height int
+    cells  [][]Cell
+    agtPos map[*com.Agent]com.Position
+    buildingPos map[com.Position]*com.Building
+	buildings []*com.Building
+    sync.RWMutex
 }
 
 func (g *Grid) validateCoordinates(pos com.Position) bool {
@@ -166,4 +167,19 @@ func (g *Grid) GetBuildingPosition(buildType com.BuildingType) (com.Position, bo
 		}
 	}
 	return com.Position{}, false
+}
+
+func (g *Grid) GetBuildings() []*com.Building {
+	g.RLock()
+	defer g.RUnlock()
+	var buildings []*com.Building
+	for y := 0; y < g.height; y++ {
+		for x := 0; x < g.width; x++ {
+			b := g.cells[y][x].GetBuilding()
+			if b != nil {
+				buildings = append(buildings, b)
+			}
+		}
+	}
+	return buildings
 }

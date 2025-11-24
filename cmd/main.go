@@ -11,33 +11,6 @@ import (
 func main() {
 	simu := CreateSimulation()
 
-	build1 := com.Building{
-		Type: com.BuildingTypeFactory,
-	}
-
-	build2 := com.Building{
-		Type: com.BuildingTypeHome,
-	}
-
-	build3 := com.Building{
-		Type: com.BuildingTypeHospital,
-	}
-
-	build4 := com.Building{
-		Type: com.BuildingTypeSchool,
-	}
-
-	simu.Environnement.Buildings = append(simu.Environnement.Buildings, &build1)
-	simu.Environnement.Grid.AddBuildingToCell(com.Position{X: 1, Y: 1}, &build1)
-
-	simu.Environnement.Buildings = append(simu.Environnement.Buildings, &build2)
-	simu.Environnement.Grid.AddBuildingToCell(com.Position{X: 3, Y: 6}, &build2)
-
-	simu.Environnement.Buildings = append(simu.Environnement.Buildings, &build3)
-	simu.Environnement.Grid.AddBuildingToCell(com.Position{X: 8, Y: 9}, &build3)
-
-	simu.Environnement.Buildings = append(simu.Environnement.Buildings, &build4)
-	simu.Environnement.Grid.AddBuildingToCell(com.Position{X: 10, Y: 10}, &build4)
 
 	fmt.Println("Grid:")
 	fmt.Println(simu.Environnement.Grid.String())
@@ -63,68 +36,132 @@ func main() {
 
 func CreateSimulation() *sim.Simulation {
 	simu := sim.NewSimulation(15, 15)
-	_ = CreateNAgents(simu, 200)
+
+
+	build1 := com.Building{
+		Type: com.BuildingTypeFactory,
+	}
+
+	build2 := com.Building{
+		Type: com.BuildingTypeHome,
+	}
+
+	build3 := com.Building{
+		Type: com.BuildingTypeHospital,
+	}
+
+	build4 := com.Building{
+		Type: com.BuildingTypeSchool,
+	}
+
+	build5 := com.Building{
+		Type: com.BuildingTypeHome,
+	}
+
+
+	simu.Environnement.Buildings = append(simu.Environnement.Buildings, &build1)
+	simu.Environnement.Grid.AddBuildingToCell(com.Position{X: 1, Y: 1}, &build1)
+
+	simu.Environnement.Buildings = append(simu.Environnement.Buildings, &build2)
+	simu.Environnement.Grid.AddBuildingToCell(com.Position{X: 3, Y: 6}, &build2)
+
+	simu.Environnement.Buildings = append(simu.Environnement.Buildings, &build3)
+	simu.Environnement.Grid.AddBuildingToCell(com.Position{X: 8, Y: 9}, &build3)
+
+	simu.Environnement.Buildings = append(simu.Environnement.Buildings, &build4)
+	simu.Environnement.Grid.AddBuildingToCell(com.Position{X: 10, Y: 10}, &build4)
+
+	simu.Environnement.Buildings = append(simu.Environnement.Buildings, &build5)
+	simu.Environnement.Grid.AddBuildingToCell(com.Position{X: 7, Y: 5}, &build5)
+	
+	_ = CreateNAgents(simu, 2)
 	return simu
 }
 
 func CreateNAgents(simu *sim.Simulation, n int) []*com.Agent {
-	agents := make([]*com.Agent, n)
-	for i := 0; i < n/4; i++ {
-		var trait com.Trait
-		if len(com.AllTraits) > 0 {
-			trait = com.AllTraits[i%len(com.AllTraits)]
-		}
-		agent := &com.Agent{
-			Id:         com.AgentId(fmt.Sprintf("agent_%d", i+1)),
-			Name:       fmt.Sprintf("Agent %d", i+1),
-			Traits:     []com.Trait{trait},
-			Profession: com.ProfessionWorker,
-		}
-		agents[i] = agent
-		simu.Environnement.AddAgent(agent, com.Position{X: i % simu.Environnement.Grid.Width(), Y: i / simu.Environnement.Grid.Width()})
-	}
+    agents := make([]*com.Agent, n)
 
-	for i := n / 4; i < n/2; i++ {
-		var trait com.Trait
-		if len(com.AllTraits) > 0 {
-			trait = com.AllTraits[i%len(com.AllTraits)]
-		}
-		agent := &com.Agent{
-			Id:         com.AgentId(fmt.Sprintf("agent_%d", i+1)),
-			Name:       fmt.Sprintf("Agent %d", i+1),
-			Traits:     []com.Trait{trait},
-			Profession: com.ProfessionResident,
-		}
-		agents[i] = agent
-		simu.Environnement.AddAgent(agent, com.Position{X: i % simu.Environnement.Grid.Width(), Y: i / simu.Environnement.Grid.Width()})
-	}
-	for i := n / 2; i < n*3/4; i++ {
-		var trait com.Trait
-		if len(com.AllTraits) > 0 {
-			trait = com.AllTraits[i%len(com.AllTraits)]
-		}
-		agent := &com.Agent{
-			Id:         com.AgentId(fmt.Sprintf("agent_%d", i+1)),
-			Name:       fmt.Sprintf("Agent %d", i+1),
-			Traits:     []com.Trait{trait},
-			Profession: com.ProfessionTeacher,
-		}
-		agents[i] = agent
-		simu.Environnement.AddAgent(agent, com.Position{X: i % simu.Environnement.Grid.Width(), Y: i / simu.Environnement.Grid.Width()})
-	}
-	for i := n * 3 / 4; i < n; i++ {
-		var trait com.Trait
-		if len(com.AllTraits) > 0 {
-			trait = com.AllTraits[i%len(com.AllTraits)]
-		}
-		agent := &com.Agent{
-			Id:         com.AgentId(fmt.Sprintf("agent_%d", i+1)),
-			Name:       fmt.Sprintf("Agent %d", i+1),
-			Traits:     []com.Trait{trait},
-			Profession: com.ProfessionDoctor,
-		}
-		agents[i] = agent
-		simu.Environnement.AddAgent(agent, com.Position{X: i % simu.Environnement.Grid.Width(), Y: i / simu.Environnement.Grid.Width()})
-	}
-	return agents
+    // Récupérer tous les bâtiments
+    var homes, factories, schools, hospitals []*com.Building
+    for _, b := range simu.Environnement.Buildings {
+        switch b.Type {
+        case com.BuildingTypeHome:
+            homes = append(homes, b)
+        case com.BuildingTypeFactory:
+            factories = append(factories, b)
+        case com.BuildingTypeSchool:
+            schools = append(schools, b)
+        case com.BuildingTypeHospital:
+            hospitals = append(hospitals, b)
+        }
+    }
+
+    // Sécurité : éviter les crash si pas de bâtiment
+    if len(homes) == 0 { fmt.Println("WARNING: No home found") }
+    if len(factories) == 0 { fmt.Println("WARNING: No factory found") }
+    if len(schools) == 0 { fmt.Println("WARNING: No school found") }
+    if len(hospitals) == 0 { fmt.Println("WARNING: No hospital found") }
+
+    // Workers
+    for i := 0; i < n/4; i++ {
+        trait := com.AllTraits[i%len(com.AllTraits)]
+        agent := &com.Agent{
+            Id:         com.AgentId(fmt.Sprintf("agent_%d", i+1)),
+            Name:       fmt.Sprintf("Agent %d", i+1),
+            Traits:     []com.Trait{trait},
+            Profession: com.ProfessionWorker,
+            Home:       homes[i%len(homes)],
+            Work:       factories[i%len(factories)],
+        }
+        agents[i] = agent
+        simu.Environnement.AddAgent(agent, com.Position{X: i % simu.Environnement.Grid.Width(), Y: i / simu.Environnement.Grid.Width()})
+    }
+
+    // Residents 
+    for i := n/4; i < n/2; i++ {
+        trait := com.AllTraits[i%len(com.AllTraits)]
+        agent := &com.Agent{
+            Id:         com.AgentId(fmt.Sprintf("agent_%d", i+1)),
+            Name:       fmt.Sprintf("Agent %d", i+1),
+            Traits:     []com.Trait{trait},
+            Profession: com.ProfessionResident,
+            Home:       homes[i%len(homes)],
+        }
+        agents[i] = agent
+        simu.Environnement.AddAgent(agent, com.Position{X: i % simu.Environnement.Grid.Width(), Y: i / simu.Environnement.Grid.Width()})
+    }
+
+    // Teachers 
+    for i := n / 2; i < n*3/4; i++ {
+        trait := com.AllTraits[i%len(com.AllTraits)]
+        agent := &com.Agent{
+            Id:         com.AgentId(fmt.Sprintf("agent_%d", i+1)),
+            Name:       fmt.Sprintf("Agent %d", i+1),
+            Traits:     []com.Trait{trait},
+            Profession: com.ProfessionTeacher,
+            Home:       homes[i%len(homes)],
+            Work:       schools[i%len(schools)],
+        }
+        agents[i] = agent
+        simu.Environnement.AddAgent(agent, com.Position{X: i % simu.Environnement.Grid.Width(), Y: i / simu.Environnement.Grid.Width()})
+    }
+
+    // Doctors 
+    for i := n * 3 / 4; i < n; i++ {
+        trait := com.AllTraits[i%len(com.AllTraits)]
+        agent := &com.Agent{
+            Id:         com.AgentId(fmt.Sprintf("agent_%d", i+1)),
+            Name:       fmt.Sprintf("Agent %d", i+1),
+            Traits:     []com.Trait{trait},
+            Profession: com.ProfessionDoctor,
+            Home:       homes[i%len(homes)],
+            Work:       hospitals[i%len(hospitals)],
+        }
+        agents[i] = agent
+        simu.Environnement.AddAgent(agent, com.Position{X: i % simu.Environnement.Grid.Width(), Y: i / simu.Environnement.Grid.Width()})
+    }
+
+
+
+    return agents
 }

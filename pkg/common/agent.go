@@ -46,13 +46,16 @@ const (
 	ProfessionResident Profession = "Resident"
 )
 
-// Mapper les professions vers un building
-var ProfessionBuildingMap = map[Profession]BuildingType{
-	ProfessionTeacher:  BuildingTypeSchool,
-	ProfessionDoctor:   BuildingTypeHospital,
-	ProfessionWorker:   BuildingTypeFactory,
-	ProfessionResident: BuildingTypeHome,
+// GetProfessionBuildingMap retourne l'association entre une profession et le type de bâtiment correspondant.
+func GetProfessionBuildingMap() map[Profession]BuildingType {
+	return map[Profession]BuildingType{
+		ProfessionTeacher:  BuildingTypeSchool,
+		ProfessionDoctor:   BuildingTypeHospital,
+		ProfessionWorker:   BuildingTypeFactory,
+		ProfessionResident: BuildingTypeHome,
+	}
 }
+
 
 type Agent struct {
 	Id     AgentId
@@ -72,8 +75,9 @@ type Agent struct {
 	probabilityToMakeAnObjection float64
 	objection                    Objection
 	pos                          *Position
-	// Home pointer here
-	// Workplace pointer here
+	
+	Home *Building
+	Work *Building
 }
 
 /** PUBLIC METHODS **/
@@ -141,37 +145,56 @@ func (a *Agent) Percept(e EnvironnementForAgent) {
 	// We note the list of all of the agents near us in AgentsCroises
 	a.AgentsCroises = e.GetAgentsNearPosition(pos, 2)
 	a.NbAgentsPerçus = len(a.AgentsCroises)
-	fmt.Printf("Agent %s perceived %d agents nearby.\n", a.Id, a.NbAgentsPerçus)
+	// fmt.Printf("Agent %s perceived %d agents nearby.\n", a.Id, a.NbAgentsPerçus)
 }
 
 // Decide processes the agent's decision-making logic
 func (a *Agent) Decide() {
-	var proposition = Proposition{
-		Id:           1,
-		BuildingType: Building{Type: BuildingTypeSchool},
-		Kind:         PropositionKindBuild,
-		Coords:       Position{X: 5, Y: 5},
-	}
-	a.probabilityToMakeAnObjection = a.computeProbabilityToMakeAnObjection(proposition)
-	var tirage = rand.Float64()
-	if tirage <= a.probabilityToMakeAnObjection {
-		a.willObject = true
-		fmt.Printf("/////////////////////////////////////////////////////////// Will object: %s \n", a.Id)
-		a.objection = a.decideObjection(proposition)
+	// var proposition = Proposition{
+	// 	Id:           1,
+	// 	BuildingType: Building{Type: BuildingTypeSchool},
+	// 	Kind:         PropositionKindBuild,
+	// 	Coords:       Position{X: 5, Y: 5},
+	// }
+	// a.probabilityToMakeAnObjection = a.computeProbabilityToMakeAnObjection(proposition)
+	// var tirage = rand.Float64()
+	// if tirage <= a.probabilityToMakeAnObjection {
+	// 	a.willObject = true
+	// 	fmt.Printf("/////////////////////////////////////////////////////////// Will object: %s \n", a.Id)
+	// 	a.objection = a.decideObjection(proposition)
 
-	}
+	// }
 }
 
 // Agent comportement
 func (a *Agent) Act(e EnvironnementForAgent) {
 	currentPos, ok := e.GetPositionOf(a.Id)
+	// Affichage des infos agents
+
+	homeType := "None"
+	if GetHomeBuildingForAgent(a) != nil {
+		homeType = string(GetHomeBuildingForAgent(a).Type)
+	}
+
+	workType := "None"
+	if GetWorkBuildingForAgent(a) != nil {
+		workType = string(GetWorkBuildingForAgent(a).Type)
+	}
+
+	fmt.Printf("👤 %s (%s) | 🏠 Home: %s | 🏢 Work: %s\n",
+		a.Id,
+		a.Profession,
+		homeType,
+		workType,
+	)
+
 	if !ok {
 		fmt.Println("❌ Impossible d'obtenir la position de", a.Id)
 		return
 	}
 
 	// Vérifier si agent est déjà arrivé
-	buildingType, ok := ProfessionBuildingMap[a.Profession]
+	buildingType, ok := GetProfessionBuildingMap()[a.Profession]
 	if !ok {
 		fmt.Println("❌ Profession inconnue pour l'agent", a.Id)
 		return
@@ -184,18 +207,18 @@ func (a *Agent) Act(e EnvironnementForAgent) {
 	}
 
 	if currentPos == destination {
-		//debugLog("Agent %s est déjà arrivé à destination (%v). Aucun nouveau chemin.", a.Id, destination)
+		// debugLog("Agent %s est déjà arrivé à destination (%v). Aucun nouveau chemin.", a.Id, destination)
 		a.Path = nil
 		return
 	}
 
 	// Si pas encore de chemin ou chemin terminé → recalcul
 	if len(a.Path) == 0 || a.PathIndex >= len(a.Path) {
-		//debugLog("Agent %s recalcul du chemin %v -> %v", a.Id, currentPos, destination)
+		// debugLog("Agent %s recalcul du chemin %v -> %v", a.Id, currentPos, destination)
 		a.Path = AStar(currentPos, destination, e, a.Id)
 		a.PathIndex = 0
 		if a.Path == nil {
-			//debugLog("Agent %s : aucun chemin trouvé", a.Id)
+			// debugLog("Agent %s : aucun chemin trouvé", a.Id)
 			return
 		}
 	}
@@ -206,10 +229,12 @@ func (a *Agent) Act(e EnvironnementForAgent) {
 		if e.Move(nextPos) {
 			a.PathIndex++
 		} else {
-			//debugLog("Agent %s bloqué à %v, recalcul du chemin", a.Id, nextPos)
+			debugLog("Agent %s bloqué à %v, recalcul du chemin", a.Id, nextPos)
 			a.Path = nil
 		}
 	}
+
+
 }
 
 func (a *Agent) GetId() AgentId {
@@ -265,7 +290,7 @@ func (a *Agent) computeProbabilityToMakeAnObjection(proposition Proposition) flo
 	}
 	score = score / float64(len(a.Traits))
 	// Influenced by the mean of the probability to object of nearby agents
-	fmt.Printf("Total objection score before taking into account nearby agents for agent %s is %f\n", a.Id, score)
+	// fmt.Printf("Total objection score before taking into account nearby agents for agent %s is %f\n", a.Id, score)
 	if a.NbAgentsPerçus > 0 {
 		var nearbyScore float64
 		for _, other := range a.AgentsCroises {
@@ -274,13 +299,13 @@ func (a *Agent) computeProbabilityToMakeAnObjection(proposition Proposition) flo
 		nearbyScore = nearbyScore / float64(a.NbAgentsPerçus)
 		score = (score + nearbyScore)
 	}
-	fmt.Printf("Total objection score for agent %s is %f\n", a.Id, score)
+	// fmt.Printf("Total objection score for agent %s is %f\n", a.Id, score)
 	return score
 }
 
 func (a *Agent) emitObjection() {}
 func (a *Agent) decideObjection(proposition Proposition) Objection {
-	logProposition(proposition)
+	// logProposition(proposition)
 	var objection = Objection{
 		id:                 "1",
 		propositionIntiale: proposition,
@@ -301,12 +326,12 @@ func (a *Agent) decideObjection(proposition Proposition) Objection {
 			Coords:       proposition.Coords,
 		}
 		newObjectionScore := a.computeProbabilityToMakeAnObjection(newProposition)
-		fmt.Printf("Agent %s: New objection score after changing building type: %f\n", a.Id, newObjectionScore)
+		// fmt.Printf("Agent %s: New objection score after changing building type: %f\n", a.Id, newObjectionScore)
 		if newObjectionScore < objectionScore {
 			objectionScore = newObjectionScore
 			objection.propositionNouvelle = newProposition
 			a.probabilityToMakeAnObjection = objectionScore
-			logProposition(objection.propositionNouvelle)
+			// logProposition(objection.propositionNouvelle)
 		}
 		newCoords := Position{
 			X: rand.Intn(10),
@@ -319,15 +344,23 @@ func (a *Agent) decideObjection(proposition Proposition) Objection {
 			Coords:       newCoords,
 		}
 		newObjectionScore = a.computeProbabilityToMakeAnObjection(newProposition)
-		fmt.Printf("Agent %s: New objection score after changing coords: %f\n", a.Id, newObjectionScore)
+		// fmt.Printf("Agent %s: New objection score after changing coords: %f\n", a.Id, newObjectionScore)
 		if newObjectionScore < objectionScore {
 			objectionScore = newObjectionScore
 			objection.propositionNouvelle = newProposition
 			a.probabilityToMakeAnObjection = objectionScore
-			logProposition(objection.propositionNouvelle)
+			// logProposition(objection.propositionNouvelle)
 		}
 
 	}
 
 	return objection
+}
+
+func GetHomeBuildingForAgent(agent *Agent) *Building {
+	return agent.Home
+}
+
+func GetWorkBuildingForAgent(agent *Agent) *Building {
+	return agent.Work
 }
