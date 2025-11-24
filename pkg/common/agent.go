@@ -133,7 +133,7 @@ func (a *Agent) Decide() {
 	if tirage <= a.probabilityToMakeAnObjection {
 		a.willObject = true
 		fmt.Printf("/////////////////////////////////////////////////////////// Will object: %s \n", a.Id)
-		a.objection = a.decideObjection(proposition, a.probabilityToMakeAnObjection)
+		a.objection = a.decideObjection(proposition)
 
 	}
 }
