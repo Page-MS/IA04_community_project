@@ -37,12 +37,14 @@
 
 <T.DirectionalLight position={[0, 10, 10]} />
 
-<!-- Agents-->
+<!-- Agents -->
 <AgentManager grid={grid} agents={simu.agents} />
+
+<!-- Grid -->
+<Grid {grid} />
 
 <T.PointLight position={[0, 2, 0]} color='#FFFFFF' intensity={20} />
 <T.PointLight position={[grid.width, 2, 0]} color='#FFFFFF' intensity={20} />
 <T.PointLight position={[0, 2, grid.height]} color='#FFFFFF' intensity={20} />
 <T.PointLight position={[grid.width, 2, grid.height]} color='#FFFFFF' intensity={20} />
 
-<Grid {grid} />

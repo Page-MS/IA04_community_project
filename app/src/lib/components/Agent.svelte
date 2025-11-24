@@ -1,6 +1,5 @@
 <script lang="ts">
-    import { T } from "@threlte/core";
-    import { HTML } from "@threlte/extras";
+    import { HTML, Instance } from "@threlte/extras";
     import { AgentInstance } from "$lib/stores/AgentInstance.svelte";
     import type { Agent } from "$types";
 
@@ -29,8 +28,6 @@
         </span>
     </div>
 </HTML>
-<T.PointLight color={'white'} intensity={5} position={[pos.x, 2, pos.y]} />
-<T.Mesh position={[pos.x, .8, pos.y]} >
-    <T.BoxGeometry args={[.5, .5, .5]} />
-    <T.MeshBasicMaterial color={'black'} />
-</T.Mesh>
+<Instance
+    position={[pos.x, .8, pos.y]} >
+</Instance>

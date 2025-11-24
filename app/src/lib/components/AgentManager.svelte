@@ -1,5 +1,7 @@
 <script lang="ts">
     import AgentComp from "./Agent.svelte";
+    import { T } from "@threlte/core"
+    import { InstancedMesh } from "@threlte/extras"
     import type { Agent, Simu } from "$types";
 
     interface Props {
@@ -23,7 +25,11 @@
     })
 </script>
 
-<!-- Agents-->
-{#each agts as agent (agent.agt.id)}
-    <AgentComp x={agent.x} y={agent.y} agt={agent.agt} />
-{/each}
+<InstancedMesh>
+    <T.BoxGeometry args={[.5, 0.5, .5]} />
+    <T.MeshBasicMaterial color={'black'} />
+    <!-- Agents-->
+    {#each agts as agent (agent.agt.id)}
+        <AgentComp x={agent.x} y={agent.y} agt={agent.agt} />
+    {/each}
+</InstancedMesh>
