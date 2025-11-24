@@ -1,4 +1,4 @@
-import { bounceIn, cubicIn, cubicInOut, cubicOut, linear, sineIn } from "svelte/easing";
+import { linear } from "svelte/easing";
 import { Tween } from "svelte/motion"
 import type { Agent } from "$types";
 
