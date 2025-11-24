@@ -16,6 +16,7 @@ type EnvironnementForAgent interface {
 	GetWidth() int
 	GetHeight() int
 	GetBuildingPosition(buildType BuildingType) (Position, bool)
+	GetAgentsNearPosition(pos Position, radius int) []*Agent
 
 	// # Ideas for future methods
 	// * Get nearby entities * //
@@ -69,7 +70,6 @@ type Agent struct {
 	willObject bool
 	objection  Objection
 	pos        *Position
-	// Objection Stuct here
 	// Home pointer here
 	// Workplace pointer here
 }
@@ -113,8 +113,10 @@ func (a *Agent) Percept(e EnvironnementForAgent) {
 	if ok {
 		a.pos = &pos
 	}
-	a.NbAgentsPerçus = len(e.GetAllAgents())
-	// We note the list of all of the agents near us
+	// We note the list of all of the agents near us in AgentsCroises
+	a.AgentsCroises = e.GetAgentsNearPosition(pos, 2)
+	a.NbAgentsPerçus = len(a.AgentsCroises)
+	fmt.Printf("Agent %s perceived %d agents nearby.\n", a.Id, a.NbAgentsPerçus)
 }
 
 // Decide processes the agent's decision-making logic
@@ -157,18 +159,18 @@ func (a *Agent) Act(e EnvironnementForAgent) {
 	}
 
 	if currentPos == destination {
-		debugLog("Agent %s est déjà arrivé à destination (%v). Aucun nouveau chemin.", a.Id, destination)
+		//debugLog("Agent %s est déjà arrivé à destination (%v). Aucun nouveau chemin.", a.Id, destination)
 		a.Path = nil
 		return
 	}
 
 	// Si pas encore de chemin ou chemin terminé → recalcul
 	if len(a.Path) == 0 || a.PathIndex >= len(a.Path) {
-		debugLog("Agent %s recalcul du chemin %v -> %v", a.Id, currentPos, destination)
+		//debugLog("Agent %s recalcul du chemin %v -> %v", a.Id, currentPos, destination)
 		a.Path = AStar(currentPos, destination, e, a.Id)
 		a.PathIndex = 0
 		if a.Path == nil {
-			debugLog("Agent %s : aucun chemin trouvé", a.Id)
+			//debugLog("Agent %s : aucun chemin trouvé", a.Id)
 			return
 		}
 	}
@@ -179,7 +181,7 @@ func (a *Agent) Act(e EnvironnementForAgent) {
 		if e.Move(nextPos) {
 			a.PathIndex++
 		} else {
-			debugLog("Agent %s bloqué à %v, recalcul du chemin", a.Id, nextPos)
+			//debugLog("Agent %s bloqué à %v, recalcul du chemin", a.Id, nextPos)
 			a.Path = nil
 		}
 	}
