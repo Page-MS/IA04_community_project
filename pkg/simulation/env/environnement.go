@@ -113,14 +113,14 @@ func (env *Environnement) MarshalJSON() ([]byte, error) {
 		return nil, err
 	}
 	return json.Marshal(struct {
-		Grid     json.RawMessage `json:"grid"`
-		Agents   json.RawMessage `json:"agents"`
-		Build    json.RawMessage `json:"buildings"`
+		Grid      json.RawMessage `json:"grid"`
+		Agents    json.RawMessage `json:"agents"`
+		Build     json.RawMessage `json:"buildings"`
 		Positions json.RawMessage `json:"positions"`
 	}{
-		Grid:     grid,
-		Agents:   agents,
-		Build:    build,
+		Grid:      grid,
+		Agents:    agents,
+		Build:     build,
 		Positions: positions,
 	})
 }
@@ -131,3 +131,11 @@ func (e *Environnement) GetAgentPositionById(agentId com.AgentId) (com.Position,
 	return pos, ok
 }
 
+// Indique tout les agents sur une case
+func (e *Environnement) GetAgentsAtPosition(pos com.Position) []*com.Agent {
+	cell, ok := e.Grid.GetCell(pos)
+	if ok {
+		return cell.GetAgentsOnCell()
+	}
+	return nil
+}

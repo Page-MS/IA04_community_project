@@ -63,7 +63,7 @@ func main() {
 
 func CreateSimulation() *sim.Simulation {
 	simu := sim.NewSimulation(15, 15)
-	_ = CreateNAgents(simu, 100)
+	_ = CreateNAgents(simu, 200)
 	return simu
 }
 
