@@ -67,9 +67,10 @@ type Agent struct {
 	NbAgentsPerçus int
 	AgentsCroises  []*Agent
 
-	willObject bool
-	objection  Objection
-	pos        *Position
+	willObject                   bool
+	probabilityToMakeAnObjection float64
+	objection                    Objection
+	pos                          *Position
 	// Home pointer here
 	// Workplace pointer here
 }
@@ -127,12 +128,12 @@ func (a *Agent) Decide() {
 		Kind:         PropositionKindBuild,
 		Coords:       Position{X: 5, Y: 5},
 	}
-	var probabilityToMakeAnObjection = a.computeProbabilityToMakeAnObjection(proposition)
+	a.probabilityToMakeAnObjection = a.computeProbabilityToMakeAnObjection(proposition)
 	var tirage = rand.Float64()
-	if tirage <= probabilityToMakeAnObjection {
+	if tirage <= a.probabilityToMakeAnObjection {
 		a.willObject = true
 		fmt.Printf("/////////////////////////////////////////////////////////// Will object: %s \n", a.Id)
-		a.objection = a.decideObjection(proposition, probabilityToMakeAnObjection)
+		a.objection = a.decideObjection(proposition, a.probabilityToMakeAnObjection)
 
 	}
 }
@@ -239,6 +240,16 @@ func (a *Agent) computeProbabilityToMakeAnObjection(proposition Proposition) flo
 		return 0.0
 	}
 	score = score / float64(len(a.Traits))
+	// Influenced by the mean of the probability to object of nearby agents
+	fmt.Printf("Total objection score before taking into account nearby agents for agent %s is %f\n", a.Id, score)
+	if a.NbAgentsPerçus > 0 {
+		var nearbyScore float64
+		for _, other := range a.AgentsCroises {
+			nearbyScore += other.probabilityToMakeAnObjection
+		}
+		nearbyScore = nearbyScore / float64(a.NbAgentsPerçus)
+		score = (score + nearbyScore)
+	}
 	fmt.Printf("Total objection score for agent %s is %f\n", a.Id, score)
 	return score
 }
