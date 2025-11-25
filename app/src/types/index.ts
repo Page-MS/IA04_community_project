@@ -18,7 +18,7 @@ interface Grid {
     agent_positions: Record<Agent['id'], Position>;
     building_positions: Record<Building['Type'], Position>;
 }
-interface Cell {
+export interface Cell {
     x: number;
     y: number;
     agents_on_cell?: Agent[]
