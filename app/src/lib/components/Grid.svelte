@@ -5,6 +5,7 @@
     import { Color } from "three";
     import { selectionStore } from "$lib/stores/Selection.svelte";
     import type { Simu } from "$types";
+    import Factory from "$lib/3D/Factory.svelte";
 
     interface Props {
         grid: Simu['grid']
@@ -38,6 +39,18 @@
     <T.BoxGeometry args={[1, 0.5, 1]} />
     <T.MeshPhongMaterial color={'hotpink'} />
     {#each cells as instance}
+        {#if grid.cells[instance.z][instance.x].building}
+            <T.Group position={[instance.x, 0.45, instance.z]}>
+                <T.PointLight
+                    position={[0, 2, 0]}
+                    color={'white'}
+                    intensity={10}
+                    distance={5}
+                    decay={2}
+                />
+                <Factory rotation={[0, Math.PI , 0]} scale={0.2} />
+            </T.Group>
+        {/if}
         <Instance
             position.x={instance.x}
             position.y={instance.y.current}
