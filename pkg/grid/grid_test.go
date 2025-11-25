@@ -1,7 +1,7 @@
 package grid
 
 import (
-	"IA04/simulation/pkg/common"
+	com "IA04/simulation/pkg/common"
 	"testing"
 )
 
@@ -20,7 +20,7 @@ func TestNewGrid(t *testing.T) {
 
 	for y := range height {
 		for x := range width {
-			cell, ok := grid.GetCell(x, y)
+			cell, ok := grid.GetCell(com.Position{X: x, Y: y})
 			if !ok {
 				t.Errorf("Expected GetCell(%d, %d) to be in bounds", x, y)
 				continue
@@ -52,7 +52,7 @@ func TestGridOutOfBounds(t *testing.T) {
 	}
 
 	for _, test := range tests {
-		_, ok := grid.GetCell(test.x, test.y)
+		_, ok := grid.GetCell(com.Position{X: test.x, Y: test.y})
 		if ok {
 			t.Errorf("Expected GetCell(%d, %d) to be out of bounds", test.x, test.y)
 		}
@@ -60,13 +60,13 @@ func TestGridOutOfBounds(t *testing.T) {
 }
 func TestAddAgentToCell(t *testing.T) {
 	grid := NewGrid(4, 4)
-	agent := &common.Agent{Id: common.AgentId("agent1")}
+	agent := &com.Agent{Id: com.AgentId("agent1")}
 
-	ok := grid.AddAgentToCell(1, 1, agent)
+	ok := grid.AddAgentToCell(com.Position{X: 1, Y: 1}, agent)
 	if !ok {
 		t.Errorf("Expected AddAgentToCell to succeed")
 	}
-	cell, _ := grid.GetCell(1, 1)
+	cell, _ := grid.GetCell(com.Position{X: 1, Y: 1})
 	if len(cell.GetAgentsOnCell()) != 1 || cell.GetAgentsOnCell()[0] != agent {
 		t.Errorf("Expected agent to be on cell (1, 1)")
 	}
@@ -74,14 +74,14 @@ func TestAddAgentToCell(t *testing.T) {
 
 func TestRemoveAgentFromCell(t *testing.T) {
 	grid := NewGrid(4, 4)
-	agent := &common.Agent{Id: common.AgentId("agent1")}
+	agent := &com.Agent{Id: com.AgentId("agent1")}
 
-	grid.AddAgentToCell(1, 1, agent)
-	ok := grid.RemoveAgentFromCell(1, 1, agent)
+	grid.AddAgentToCell(com.Position{X: 1, Y: 1}, agent)
+	ok := grid.RemoveAgentFromCell(com.Position{X: 1, Y: 1}, agent)
 	if !ok {
 		t.Errorf("Expected RemoveAgentFromCell to succeed")
 	}
-	cell, _ := grid.GetCell(1, 1)
+	cell, _ := grid.GetCell(com.Position{X: 1, Y: 1})
 	if len(cell.GetAgentsOnCell()) != 0 {
 		t.Errorf("Expected no agents on cell (1, 1)")
 	}
@@ -89,18 +89,18 @@ func TestRemoveAgentFromCell(t *testing.T) {
 
 func TestMoveAgentBetweenCells(t *testing.T) {
 	grid := NewGrid(4, 4)
-	agent := &common.Agent{Id: common.AgentId("agent1")}
+	agent := &com.Agent{Id: com.AgentId("agent1")}
 
-	grid.AddAgentToCell(0, 0, agent)
-	ok := grid.MoveAgent(agent, 0, 0, 1, 1)
+	grid.AddAgentToCell(com.Position{X: 0, Y: 0}, agent)
+	ok := grid.MoveAgent(agent, com.Position{X: 0, Y: 0}, com.Position{X: 1, Y: 1})
 	if !ok {
 		t.Errorf("Expected MoveAgent to succeed")
 	}
-	dest, _ := grid.GetCell(1, 1)
+	dest, _ := grid.GetCell(com.Position{X: 1, Y: 1})
 	if len(dest.GetAgentsOnCell()) != 1 || dest.GetAgentsOnCell()[0] != agent {
 		t.Errorf("Expected agent to be on cell (1, 1)")
 	}
-	origin, _ := grid.GetCell(0, 0)
+	origin, _ := grid.GetCell(com.Position{X: 0, Y: 0})
 	if len(origin.GetAgentsOnCell()) != 0 {
 		t.Errorf("Expected no agents on origin cell (0, 0)")
 	}
@@ -108,13 +108,13 @@ func TestMoveAgentBetweenCells(t *testing.T) {
 
 func TestAddBuildingToCell(t *testing.T) {
 	grid := NewGrid(4, 4)
-	building := &common.Building{Type: common.BuildingTypeSchool}
+	building := &com.Building{Type: com.BuildingTypeSchool}
 
-	ok := grid.AddBuildingToCell(2, 2, building)
+	ok := grid.AddBuildingToCell(com.Position{X: 2, Y: 2}, building)
 	if !ok {
 		t.Errorf("Expected AddBuildingToCell to succeed")
 	}
-	cell, _ := grid.GetCell(2, 2)
+	cell, _ := grid.GetCell(com.Position{X: 2, Y: 2})
 	if cell.GetBuilding() != building {
 		t.Errorf("Expected building to be on cell (2, 2)")
 	}
@@ -122,14 +122,14 @@ func TestAddBuildingToCell(t *testing.T) {
 
 func TestRemoveBuildingFromCell(t *testing.T) {
 	grid := NewGrid(4, 4)
-	building := &common.Building{Type: common.BuildingTypeSchool}
+	building := &com.Building{Type: com.BuildingTypeSchool}
 
-	grid.AddBuildingToCell(2, 2, building)
-	ok := grid.RemoveBuildingFromCell(2, 2)
+	grid.AddBuildingToCell(com.Position{X: 2, Y: 2}, building)
+	ok := grid.RemoveBuildingFromCell(com.Position{X: 2, Y: 2})
 	if !ok {
 		t.Errorf("Expected RemoveBuildingFromCell to succeed")
 	}
-	cell, _ := grid.GetCell(2, 2)
+	cell, _ := grid.GetCell(com.Position{X: 2, Y: 2})
 	if cell.GetBuilding() != nil {
 		t.Errorf("Expected no building on cell (2, 2)")
 	}

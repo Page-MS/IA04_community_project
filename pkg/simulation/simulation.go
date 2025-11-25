@@ -1,37 +1,100 @@
 package simulation
 
-import "encoding/json"
+import (
+	env "IA04/simulation/pkg/simulation/env"
+	"encoding/json"
+	"fmt"
+)
 
-type Simulation struct {
-	Environnement Environnement
+type State string
+
+const (
+	Running State = "running"
+	Paused  State = "paused"
+	Stopped State = "stopped"
+)
+
+var AllStates = []State{
+	Running,
+	Paused,
+	Stopped,
 }
 
-func NewSimulation(width, height int) Simulation {
-	return Simulation{
-		Environnement: *NewEnvironnement(width, height),
+type Simulation struct {
+	State         State
+	Environnement *env.Environnement
+}
+
+func NewSimulation(width, height int) *Simulation {
+	return &Simulation{
+		Environnement: env.NewEnvironnement(width, height),
 	}
 }
 
-func (sim *Simulation) Pause() {
-	// Implementation for pausing the simulation
+// Start begins the simulation by starting all agent loops.
+func (s *Simulation) Start() {
+	if s.Environnement == nil {
+		return
+	}
+	s.Environnement.StartAgents()
+	s.State = Running
+	fmt.Println("Simulation started with", len(s.Environnement.GetAllAgents()), "agents.")
 }
 
-func (sim *Simulation) Resume() {
+// Stop stops all running agents.
+func (s *Simulation) Stop() {
+	if s.Environnement == nil {
+		return
+	}
+	for _, a := range s.Environnement.GetAllAgents() {
+		a.Stop()
+	}
+	s.State = Stopped
+	fmt.Println("Simulation stopped.")
+}
+
+// Pause pauses the simulation
+func (s *Simulation) Pause() {
+	// Implementation for pausing the simulation
+	s.State = Paused
+}
+
+// Resume resumes the simulation
+func (s *Simulation) Resume() {
+	s.State = Running
 	// Implementation for resuming the simulation
 }
 
-func (sim *Simulation) Step() {
+// Step steps through the simulation
+func (s *Simulation) Step() {
 	// Implementation for stepping through the simulation
 }
 
-func (sim *Simulation) GetState() *Simulation {
-	return sim
+func (s *Simulation) GetState() State {
+	return s.State
 }
 
-func (sim *Simulation) MarshalJSON() ([]byte, error) {
-	grid, _ := json.Marshal(sim.Environnement.Grid)
-	agents, _ := json.Marshal(sim.Environnement.Agents)
-	build, _ := json.Marshal(sim.Environnement.Buildings)
+// returns the simulation state
+func (s *Simulation) GetSim() *Simulation {
+	return &Simulation{
+		Environnement: s.Environnement,
+	}
+}
+
+// MarshalJSON marshals the simulation to JSON
+func (s *Simulation) MarshalJSON() ([]byte, error) {
+	grid, err := json.Marshal(s.Environnement.Grid)
+	if err != nil {
+		return nil, err
+	}
+	agents, err := json.Marshal(s.Environnement.Agents)
+	if err != nil {
+		return nil, err
+	}
+	build, err := json.Marshal(s.Environnement.Buildings)
+	if err != nil {
+		return nil, err
+	}
 	return json.Marshal(struct {
 		Grid   json.RawMessage `json:"grid"`
 		Agents json.RawMessage `json:"agents"`

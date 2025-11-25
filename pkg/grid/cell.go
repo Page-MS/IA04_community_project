@@ -3,20 +3,8 @@ package grid
 import (
 	"IA04/simulation/pkg/common"
 	"encoding/json"
+	"fmt"
 )
-
-type CellInterface interface {
-	// Public facing methods
-	GetX() int
-	GetY() int
-	GetBuilding() *common.Building
-	GetAgentsOnCell() []*common.Agent
-	MarshalJSON() ([]byte, error)
-	// Internal methods (used by grid package)
-	setBuilding(building *common.Building)
-	addAgent(agent *common.Agent)
-	removeAgent(agent *common.Agent)
-}
 
 type Cell struct {
 	// Current building on the cell, nil if none
@@ -27,8 +15,6 @@ type Cell struct {
 	// Agents currently on the cell, empty if none
 	AgentsOnCell []*common.Agent
 }
-
-var _ CellInterface = &Cell{}
 
 func (c *Cell) GetX() int {
 	return c.x
@@ -65,13 +51,18 @@ func (c *Cell) removeAgent(agent *common.Agent) {
 
 // String representation of the cell for debugging
 func (c *Cell) String() string {
+	content := ""
 	if c.Building != nil {
-		return "B"
-	} else if len(c.AgentsOnCell) > 0 {
-		return "A"
+		content += "B"
 	} else {
-		return "."
+		content += "."
 	}
+	if len(c.AgentsOnCell) > 0 {
+		content += fmt.Sprintf("%d", len(c.AgentsOnCell))
+	} else {
+		content += "."
+	}
+	return content
 }
 
 func (c *Cell) MarshalJSON() ([]byte, error) {
@@ -86,7 +77,10 @@ func (c *Cell) MarshalJSON() ([]byte, error) {
 		Building:     c.Building,
 		AgentsOnCell: c.AgentsOnCell,
 	}
-	jsonBytes, _ := json.Marshal(cellJSON)
+	jsonBytes, err := json.Marshal(cellJSON)
+	if err != nil {
+		return nil, err
+	}
 	return jsonBytes, nil
 }
 
@@ -98,3 +92,4 @@ func newCell(x, y int) Cell {
 		AgentsOnCell: []*common.Agent{},
 	}
 }
+

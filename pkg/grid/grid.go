@@ -1,36 +1,26 @@
 package grid
 
 import (
-	"IA04/simulation/pkg/common"
+	com "IA04/simulation/pkg/common"
 	"encoding/json"
+	"sync"
 )
 
-type GridInterface interface {
-	Width() int
-	Height() int
-	GetCell(x, y int) (Cell, bool)
-	AddAgentToCell(x, y int, agent *common.Agent) bool
-	RemoveAgentFromCell(x, y int, agent *common.Agent) bool
-	AddBuildingToCell(x, y int, building *common.Building) bool
-	RemoveBuildingFromCell(x, y int) bool
-	MoveAgent(agent *common.Agent, fromX, fromY, toX, toY int) bool
-	String() string
-	MarshalJSON() ([]byte, error)
-}
-
 // Grid represents a 2D grid of cells.
-// with width x height cells
+// with width * height cells
+// readonly
 type Grid struct {
-	width  int
-	height int
-	cells  [][]Cell
+    width  int
+    height int
+    cells  [][]Cell
+    agtPos map[*com.Agent]com.Position
+    buildingPos map[com.Position]*com.Building
+	buildings []*com.Building
+    sync.RWMutex
 }
 
-// Ensure Grid implements GridInterface
-var _ GridInterface = &Grid{}
-
-func (g *Grid) validateCoordinates(x, y int) bool {
-	return x >= 0 && x < g.width && y >= 0 && y < g.height
+func (g *Grid) validateCoordinates(pos com.Position) bool {
+	return pos.X >= 0 && pos.X < g.width && pos.Y >= 0 && pos.Y < g.height
 }
 
 func (g *Grid) Width() int {
@@ -42,51 +32,74 @@ func (g *Grid) Height() int {
 }
 
 // GetCell returns the cell at (x, y) if in bounds, otherwise returns ok = false
-func (g *Grid) GetCell(x, y int) (cell Cell, ok bool) {
-	if !g.validateCoordinates(x, y) {
+func (g *Grid) GetCell(pos com.Position) (cell Cell, ok bool) {
+	if !g.validateCoordinates(pos) {
 		return Cell{}, false
 	}
-	return g.cells[y][x], true
+	return g.cells[pos.Y][pos.X], true
 }
 
 // TODO: check duplicate
-func (g *Grid) AddAgentToCell(x, y int, agent *common.Agent) (ok bool) {
-	if !g.validateCoordinates(x, y) {
+func (g *Grid) AddAgentToCell(pos com.Position, agent *com.Agent) (ok bool) {
+	if !g.validateCoordinates(pos) {
 		return false
 	}
-	g.cells[y][x].addAgent(agent)
+	// Don't lock the mutex here, as the caller should have locked it
+	g.cells[pos.Y][pos.X].addAgent(agent)
+	g.agtPos[agent] = pos
 	return true
 }
 
 // TODO: handle agent not found
-func (g *Grid) RemoveAgentFromCell(x, y int, agent *common.Agent) (ok bool) {
-	if !g.validateCoordinates(x, y) {
+func (g *Grid) RemoveAgentFromCell(pos com.Position, agent *com.Agent) (ok bool) {
+	if !g.validateCoordinates(pos) {
 		return false
 	}
-	g.cells[y][x].removeAgent(agent)
+	// Don't lock the mutex here, as the caller should have locked it
+	g.cells[pos.Y][pos.X].removeAgent(agent)
+	delete(g.agtPos, agent)
 	return true
 }
 
-func (g *Grid) AddBuildingToCell(x, y int, building *common.Building) (ok bool) {
-	if !g.validateCoordinates(x, y) {
+func (g *Grid) AddBuildingToCell(pos com.Position, building *com.Building) (ok bool) {
+	if !g.validateCoordinates(pos) {
 		return false
 	}
-	g.cells[y][x].setBuilding(building)
+	g.Lock()
+	defer g.Unlock()
+	// TODO: check if cell already has a building at this position
+	g.cells[pos.Y][pos.X].setBuilding(building)
 	return true
 }
 
-func (g *Grid) RemoveBuildingFromCell(x, y int) (ok bool) {
-	if !g.validateCoordinates(x, y) {
+func (g *Grid) RemoveBuildingFromCell(pos com.Position) (ok bool) {
+	if !g.validateCoordinates(pos) {
 		return false
 	}
-	g.cells[y][x].setBuilding(nil)
+	g.Lock()
+	defer g.Unlock()
+	g.cells[pos.Y][pos.X].setBuilding(nil)
 	return true
 }
 
-func (g *Grid) MoveAgent(agent *common.Agent, fromX, fromY, toX, toY int) (ok bool) {
-	ok = g.RemoveAgentFromCell(fromX, fromY, agent)
-	ok = ok && g.AddAgentToCell(toX, toY, agent)
+// MoveAgent moves an agent from one cell to another
+// Validates inputs only relative to grid bounds
+func (g *Grid) MoveAgent(agent *com.Agent, from, to com.Position) (ok bool) {
+	if !g.validateCoordinates(from) || !g.validateCoordinates(to) {
+		return false
+	}
+	g.Lock()
+	defer g.Unlock()
+	ok = g.RemoveAgentFromCell(from, agent)
+	ok = ok && g.AddAgentToCell(to, agent)
 	return
+}
+
+func (g *Grid) GetAgentPosition(agent *com.Agent) (pos com.Position, ok bool) {
+	g.Lock()
+	defer g.Unlock()
+	pos, exists := g.agtPos[agent]
+	return pos, exists
 }
 
 // Placeholder String method for Grid for visualization
@@ -103,16 +116,26 @@ func (g *Grid) String() string {
 }
 
 func (g *Grid) MarshalJSON() ([]byte, error) {
+	g.Lock()
+	defer g.Unlock()
 	gridJSON := struct {
-		Width  int      `json:"width"`
-		Height int      `json:"height"`
-		Cells  [][]Cell `json:"cells"`
+		Width  int                          `json:"width"`
+		Height int                          `json:"height"`
+		Cells  [][]Cell                     `json:"cells"`
+		Agts   map[com.AgentId]com.Position `json:"agent_positions"`
 	}{
 		Width:  g.width,
 		Height: g.height,
 		Cells:  g.cells,
+		Agts:   make(map[com.AgentId]com.Position),
 	}
-	jsonBytes, _ := json.Marshal(gridJSON)
+	for agent, pos := range g.agtPos {
+		gridJSON.Agts[agent.GetId()] = pos
+	}
+	jsonBytes, err := json.Marshal(gridJSON)
+	if err != nil {
+		return nil, err
+	}
 	return jsonBytes, nil
 }
 
@@ -128,5 +151,35 @@ func NewGrid(width, height int) Grid {
 		width:  width,
 		height: height,
 		cells:  cells,
+		agtPos: make(map[*com.Agent]com.Position),
 	}
+}
+
+func (g *Grid) GetBuildingPosition(buildType com.BuildingType) (com.Position, bool) {
+	g.RLock()
+	defer g.RUnlock()
+	for y := 0; y < g.height; y++ {
+		for x := 0; x < g.width; x++ {
+			b := g.cells[y][x].GetBuilding()
+			if b != nil && b.Type == buildType {
+				return com.Position{X: x, Y: y}, true
+			}
+		}
+	}
+	return com.Position{}, false
+}
+
+func (g *Grid) GetBuildings() []*com.Building {
+	g.RLock()
+	defer g.RUnlock()
+	var buildings []*com.Building
+	for y := 0; y < g.height; y++ {
+		for x := 0; x < g.width; x++ {
+			b := g.cells[y][x].GetBuilding()
+			if b != nil {
+				buildings = append(buildings, b)
+			}
+		}
+	}
+	return buildings
 }

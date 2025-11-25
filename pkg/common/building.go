@@ -7,12 +7,15 @@ const (
 	BuildingTypeSchool   BuildingType = "School"
 	BuildingTypeHospital BuildingType = "Hospital"
 	BuildingTypeFactory  BuildingType = "Factory"
+	BuildingTypeHome     BuildingType = "Home"
+
 )
 
 type Stat string
 
 type Building struct {
 	Type BuildingType
+	Position Position
 }
 
 // Building stats
@@ -46,4 +49,19 @@ var BuildingStats = map[BuildingType]map[Stat]float64{
 		StatHealthcare:   0.0,
 		StatProductivity: 100.0,
 	},
+	BuildingTypeHome: {
+		StatNoise:        10.0,
+		StatPollution:    10.0,
+		StatEducation:    20.0,
+		StatHealthcare:   20.0,
+		StatProductivity: 0.0,
+	},
+}
+
+func (b *Building) GetPosition() Position {
+	return b.Position
+}
+
+func (b *Building) SetPosition(pos Position) {
+	b.Position = pos
 }
