@@ -107,7 +107,37 @@ func CreateNAgents(simu *sim.Simulation, n int) []*com.Agent {
 	if len(hospitals) == 0 {
 		fmt.Println("WARNING: No hospital found")
 	}
+	// We remove a trait randomly for each job to increase corelation of opinions between same-job agents
+	traitsForWorkers := make([]com.Trait, 0)
+	traitsForResidents := make([]com.Trait, 0)
+	traitsForTeachers := make([]com.Trait, 0)
+	traitsForDoctors := make([]com.Trait, 0)
 
+	randTraitIndex := rand.Intn(len(com.AllTraits))
+	for i, trait := range com.AllTraits {
+		if i != randTraitIndex {
+			traitsForWorkers = append(traitsForWorkers, trait)
+		}
+	}
+
+	randTraitIndex = rand.Intn(len(com.AllTraits))
+	for i, trait := range com.AllTraits {
+		if i != randTraitIndex {
+			traitsForResidents = append(traitsForResidents, trait)
+		}
+	}
+	randTraitIndex = rand.Intn(len(com.AllTraits))
+	for i, trait := range com.AllTraits {
+		if i != randTraitIndex {
+			traitsForTeachers = append(traitsForTeachers, trait)
+		}
+	}
+	randTraitIndex = rand.Intn(len(com.AllTraits))
+	for i, trait := range com.AllTraits {
+		if i != randTraitIndex {
+			traitsForDoctors = append(traitsForDoctors, trait)
+		}
+	}
 	// Workers
 	for i := 0; i < n/4; i++ {
 		// Agents can have between 1 and 3 traits
@@ -127,15 +157,15 @@ func CreateNAgents(simu *sim.Simulation, n int) []*com.Agent {
 		agents[i] = agent
 		simu.Environnement.AddAgent(agent, com.Position{X: i % simu.Environnement.Grid.Width(), Y: i / simu.Environnement.Grid.Width()})
 	}
-
-	// Residents
 	for i := n / 4; i < n/2; i++ {
 		// Agents can have between 1 and 3 traits
 		numTraits := 1 + rand.Intn(3)
 		traits := make([]com.Trait, numTraits)
 		for j := 0; j < numTraits; j++ {
-			traits[j] = com.AllTraits[(i+j)%len(com.AllTraits)]
+			traits[j] = traitsForResidents[(i+j)%len(traitsForResidents)]
 		}
+
+		// Residents
 		agent := &com.Agent{
 			Id:         com.AgentId(fmt.Sprintf("agent_%d", i+1)),
 			Name:       fmt.Sprintf("Agent %d", i+1),
@@ -153,7 +183,7 @@ func CreateNAgents(simu *sim.Simulation, n int) []*com.Agent {
 		numTraits := 1 + rand.Intn(3)
 		traits := make([]com.Trait, numTraits)
 		for j := 0; j < numTraits; j++ {
-			traits[j] = com.AllTraits[(i+j)%len(com.AllTraits)]
+			traits[j] = traitsForTeachers[(i+j)%len(traitsForTeachers)]
 		}
 		agent := &com.Agent{
 			Id:         com.AgentId(fmt.Sprintf("agent_%d", i+1)),
@@ -173,7 +203,7 @@ func CreateNAgents(simu *sim.Simulation, n int) []*com.Agent {
 		numTraits := 1 + rand.Intn(3)
 		traits := make([]com.Trait, numTraits)
 		for j := 0; j < numTraits; j++ {
-			traits[j] = com.AllTraits[(i+j)%len(com.AllTraits)]
+			traits[j] = traitsForDoctors[(i+j)%len(traitsForDoctors)]
 		}
 		agent := &com.Agent{
 			Id:         com.AgentId(fmt.Sprintf("agent_%d", i+1)),
