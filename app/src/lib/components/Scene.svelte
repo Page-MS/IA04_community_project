@@ -1,7 +1,6 @@
 <script lang="ts">
     import { T } from "@threlte/core";
     import { OrbitControls, Stars, interactivity } from "@threlte/extras";
-    import Agent from "./Agent.svelte";
     import type { Simu } from "$types";
     import Grid from "./Grid.svelte";
     import AgentManager from "./AgentManager.svelte";
