@@ -56,7 +56,6 @@ func GetProfessionBuildingMap() map[Profession]BuildingType {
 	}
 }
 
-
 type Agent struct {
 	Id     AgentId
 	Name   string
@@ -75,7 +74,7 @@ type Agent struct {
 	probabilityToMakeAnObjection float64
 	objection                    Objection
 	pos                          *Position
-	
+
 	Home *Building
 	Work *Building
 }
@@ -150,20 +149,22 @@ func (a *Agent) Percept(e EnvironnementForAgent) {
 
 // Decide processes the agent's decision-making logic
 func (a *Agent) Decide() {
-	// var proposition = Proposition{
-	// 	Id:           1,
-	// 	BuildingType: Building{Type: BuildingTypeSchool},
-	// 	Kind:         PropositionKindBuild,
-	// 	Coords:       Position{X: 5, Y: 5},
-	// }
-	// a.probabilityToMakeAnObjection = a.computeProbabilityToMakeAnObjection(proposition)
-	// var tirage = rand.Float64()
-	// if tirage <= a.probabilityToMakeAnObjection {
-	// 	a.willObject = true
-	// 	fmt.Printf("/////////////////////////////////////////////////////////// Will object: %s \n", a.Id)
-	// 	a.objection = a.decideObjection(proposition)
+	var proposition = Proposition{
+		Id:           1,
+		BuildingType: Building{Type: BuildingTypeSchool},
+		Kind:         PropositionKindBuild,
+		Coords:       Position{X: 5, Y: 5},
+	}
+	a.probabilityToMakeAnObjection = a.computeProbabilityToMakeAnObjection(proposition)
+	var tirage = rand.Float64()
+	if tirage <= a.probabilityToMakeAnObjection {
+		a.willObject = true
+		fmt.Printf("/////////////////////////////////////////////////////////// Will object: %s \n", a.Id)
+		go func() {
+			a.objection = a.decideObjection(proposition)
+		}()
 
-	// }
+	}
 }
 
 // Agent comportement
@@ -234,7 +235,6 @@ func (a *Agent) Act(e EnvironnementForAgent) {
 		}
 	}
 
-
 }
 
 func (a *Agent) GetId() AgentId {
@@ -269,12 +269,35 @@ func (a *Agent) getTraitObjectionScore(trait Trait, proposition Proposition) flo
 	}
 	// Ponderate score by closeness to the agent
 	// The closer the proposition is, the higher the score
-	dx := float64(proposition.Coords.X - a.pos.X)
-	dy := float64(proposition.Coords.Y - a.pos.Y)
-	distance := (dx*dx + dy*dy)
-	if distance < 1.0 {
-		distance = 1.0
+	var distance float64 = 1.0
+
+	// Handle home distance
+	if a.Home != nil {
+		dx := float64(proposition.Coords.X - a.Home.Position.X)
+		dy := float64(proposition.Coords.Y - a.Home.Position.Y)
+		distanceHome := (dx*dx + dy*dy)
+		if distanceHome < 1.0 {
+			distanceHome = 1.0
+		}
+		distance = distanceHome
 	}
+
+	// For work
+	if a.Work != nil {
+		dx := float64(proposition.Coords.X - a.Work.Position.X)
+		dy := float64(proposition.Coords.Y - a.Work.Position.Y)
+		distanceWork := (dx*dx + dy*dy)
+		if distanceWork < 1.0 {
+			distanceWork = 1.0
+		}
+		// Use minimum distance if both home and work exist
+		if a.Home != nil {
+			distance = min(distance, distanceWork)
+		} else {
+			distance = distanceWork
+		}
+	}
+
 	score = score / distance
 	//fmt.Printf("Trait %s gives score %f\n", trait, score)
 	return score
