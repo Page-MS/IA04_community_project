@@ -4,6 +4,8 @@ import (
 	env "IA04/simulation/pkg/simulation/env"
 	"encoding/json"
 	"fmt"
+	"time"
+	com "IA04/simulation/pkg/common"
 )
 
 type State string
@@ -39,6 +41,16 @@ func (s *Simulation) Start() {
 	s.Environnement.StartAgents()
 	s.State = Running
 	fmt.Println("Simulation started with", len(s.Environnement.GetAllAgents()), "agents.")
+
+	// Boucle principale de simulation
+    go func() {
+        for s.State == Running {
+            // Afficher le temps
+            fmt.Printf("📅 Jour %d - 🕒 Heure %d\n", com.GlobalClock.Day, com.GlobalClock.Hour)
+
+            time.Sleep(500 * time.Millisecond) // même tick que ton clock
+        }
+    }()
 }
 
 // Stop stops all running agents.
