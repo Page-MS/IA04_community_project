@@ -1,6 +1,7 @@
 package simulation
 
 import (
+	com "IA04/simulation/pkg/common"
 	env "IA04/simulation/pkg/simulation/env"
 	"encoding/json"
 	"fmt"
@@ -23,6 +24,7 @@ var AllStates = []State{
 type Simulation struct {
 	State         State
 	Environnement *env.Environnement
+	CurrentStep   int
 }
 
 func NewSimulation(width, height int) *Simulation {
@@ -39,6 +41,14 @@ func (s *Simulation) Start() {
 	s.Environnement.StartAgents()
 	s.State = Running
 	fmt.Println("Simulation started with", len(s.Environnement.GetAllAgents()), "agents.")
+	s.CurrentStep = 0
+	for s.State == Running {
+		s.CurrentStep++
+		// Create an envForAgent wrapper for proposition generation
+		envWrapper := &env.EnvForAgent{Env: s.Environnement}
+		proposition := com.CreateRandomProposition(s.CurrentStep, envWrapper)
+		com.LogProposition(proposition)
+	}
 }
 
 // Stop stops all running agents.

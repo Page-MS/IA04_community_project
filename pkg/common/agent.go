@@ -18,6 +18,7 @@ type EnvironnementForAgent interface {
 	GetHeight() int
 	GetBuildingPosition(buildType BuildingType) (Position, bool)
 	GetAgentsNearPosition(pos Position, radius int) []*Agent
+	IsSpotFree(pos Position) bool
 
 	// # Ideas for future methods
 	// * Get nearby entities * //

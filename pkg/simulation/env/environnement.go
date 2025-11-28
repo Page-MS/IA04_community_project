@@ -25,9 +25,9 @@ func (e *Environnement) AddAgent(agent *com.Agent, pos com.Position) {
 // Create an EnvironnementForAgent for a specific agent
 // This way, each agent gets its own view of the environment
 func (e *Environnement) envForAgentFactory(agent *com.Agent) com.EnvironnementForAgent {
-	return &envForAgent{
-		env:   e,
-		agent: agent,
+	return &EnvForAgent{
+		Env:   e,
+		Agent: agent,
 	}
 }
 
@@ -93,6 +93,14 @@ func NewEnvironnement(width, height int) *Environnement {
 		Buildings: []*com.Building{},
 		Positions: make(map[com.AgentId]com.Position),
 	}
+}
+
+func IsSpotFree(env *Environnement, pos com.Position) bool {
+	cell, ok := env.Grid.GetCell(pos)
+	if !ok {
+		return false
+	}
+	return cell.GetBuilding() == nil
 }
 
 func (env *Environnement) MarshalJSON() ([]byte, error) {
