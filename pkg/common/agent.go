@@ -80,6 +80,8 @@ type Agent struct {
 
 	Home *Building
 	Work *Building
+
+	GoingToWork bool
 }
 
 /** PUBLIC METHODS **/
@@ -105,6 +107,21 @@ func (a *Agent) MarshalJSON() ([]byte, error) {
 		AgentsCroises: agtCroises,
 	}
 	return json.Marshal(agentJSON)
+}
+
+func (a *Agent) UpdateDestination(clock *Clock) {
+	if clock.IsWeekend() {
+		// Week-end : l’agent reste à la maison
+		a.GoingToWork = false
+		return
+	}
+
+	// Jour de semaine : matin → travail, soir → domicile
+	if clock.Phase() == Morning {
+		a.GoingToWork = true
+	} else {
+		a.GoingToWork = false
+	}
 }
 
 // Start launches a goroutine running the percept->decide->act loop for the agent.
@@ -153,6 +170,11 @@ func (a *Agent) Percept(e EnvironnementForAgent) {
 
 // Decide processes the agent's decision-making logic
 func (a *Agent) Decide() {
+	// Mettre à jour la destination selon l’heure/jour
+	if GlobalClock != nil {
+		a.UpdateDestination(GlobalClock)
+	}
+
 	a.probabilityToMakeAnObjection = a.computeProbabilityToMakeAnObjection(a.CurrentSimulationProposition)
 	var tirage = rand.Float64()
 	if tirage <= a.probabilityToMakeAnObjection {
@@ -170,76 +192,65 @@ func (a *Agent) Decide() {
 		}()
 
 	}
+
+	fmt.Printf("[Agent %s] %s (%s) -> %s\n",
+		a.Name,
+		GlobalClock.DayName(),
+		GlobalClock.PhaseName(),
+		func() string {
+			if a.GoingToWork {
+				return "Travail 👷"
+			}
+			return "Maison 🏠"
+		}(),
+	)
+
 }
 
 // Agent comportement
 func (a *Agent) Act(e EnvironnementForAgent) {
+	var destination Position
+
+	// Utiliser le flag GoingToWork (mis à jour dans Decide)
+	if a.GoingToWork {
+		if a.Work == nil {
+			return
+		}
+		destination = a.Work.Position
+	} else {
+		if a.Home == nil {
+			return
+		}
+		destination = a.Home.Position
+	}
+
 	currentPos, ok := e.GetPositionOf(a.Id)
-	// Affichage des infos agents
-
-	/* homeType := "None"
-	if GetHomeBuildingForAgent(a) != nil {
-		homeType = string(GetHomeBuildingForAgent(a).Type)
-	}
-
-	workType := "None"
-	if GetWorkBuildingForAgent(a) != nil {
-		workType = string(GetWorkBuildingForAgent(a).Type)
-	}
-
-	/* fmt.Printf("👤 %s (%s) | 🏠 Home: %s | 🏢 Work: %s\n",
-		a.Id,
-		a.Profession,
-		homeType,
-		workType,
-	) */
-
 	if !ok {
-		fmt.Println("❌ Impossible d'obtenir la position de", a.Id)
 		return
 	}
 
-	// Vérifier si agent est déjà arrivé
-	buildingType, ok := GetProfessionBuildingMap()[a.Profession]
-	if !ok {
-		fmt.Println("❌ Profession inconnue pour l'agent", a.Id)
-		return
-	}
-
-	destination, ok := e.GetBuildingPosition(buildingType)
-	if !ok {
-		fmt.Println("❌ Impossible de trouver le bâtiment pour", a.Id)
-		return
-	}
-
+	// Si déjà à destination → effacer le chemin
 	if currentPos == destination {
-		// debugLog("Agent %s est déjà arrivé à destination (%v). Aucun nouveau chemin.", a.Id, destination)
 		a.Path = nil
 		return
 	}
 
-	// Si pas encore de chemin ou chemin terminé → recalcul
+	// Si chemin vide ou terminé → recalcul
 	if len(a.Path) == 0 || a.PathIndex >= len(a.Path) {
-		// debugLog("Agent %s recalcul du chemin %v -> %v", a.Id, currentPos, destination)
 		a.Path = AStar(currentPos, destination, e, a.Id)
 		a.PathIndex = 0
 		if a.Path == nil {
-			//debugLog("Agent %s : aucun chemin trouvé", a.Id)
 			return
 		}
 	}
 
 	// Déplacement
-	if a.PathIndex < len(a.Path) {
-		nextPos := a.Path[a.PathIndex]
-		if e.Move(nextPos) {
-			a.PathIndex++
-		} else {
-			//debugLog("Agent %s bloqué à %v, recalcul du chemin", a.Id, nextPos)
-			a.Path = nil
-		}
+	nextPos := a.Path[a.PathIndex]
+	if e.Move(nextPos) {
+		a.PathIndex++
+	} else {
+		a.Path = nil
 	}
-
 }
 
 func (a *Agent) GetId() AgentId {

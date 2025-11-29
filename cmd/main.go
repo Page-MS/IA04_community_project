@@ -10,7 +10,11 @@ import (
 )
 
 func main() {
+
+	com.InitClock(500 * time.Millisecond)
+
 	simu := CreateSimulation()
+
 
 	fmt.Println("Grid:")
 	fmt.Println(simu.Environnement.Grid.String())
@@ -57,22 +61,30 @@ func CreateSimulation() *sim.Simulation {
 		Type: com.BuildingTypeHome,
 	}
 
+	build1.Position = com.Position{X: 1, Y: 1}
 	simu.Environnement.Buildings = append(simu.Environnement.Buildings, &build1)
-	simu.Environnement.Grid.AddBuildingToCell(com.Position{X: 1, Y: 1}, &build1)
+	simu.Environnement.Grid.AddBuildingToCell(build1.Position, &build1)
+
+	build2.Position = com.Position{X: 3, Y: 6}
+	build3.Position = com.Position{X: 8, Y: 9}
+	build4.Position = com.Position{X: 10, Y: 10}
+	build5.Position = com.Position{X: 7, Y: 5}
 
 	simu.Environnement.Buildings = append(simu.Environnement.Buildings, &build2)
-	simu.Environnement.Grid.AddBuildingToCell(com.Position{X: 3, Y: 6}, &build2)
+	simu.Environnement.Grid.AddBuildingToCell(build2.Position, &build2)
 
 	simu.Environnement.Buildings = append(simu.Environnement.Buildings, &build3)
-	simu.Environnement.Grid.AddBuildingToCell(com.Position{X: 8, Y: 9}, &build3)
+	simu.Environnement.Grid.AddBuildingToCell(build3.Position, &build3)
 
 	simu.Environnement.Buildings = append(simu.Environnement.Buildings, &build4)
-	simu.Environnement.Grid.AddBuildingToCell(com.Position{X: 10, Y: 10}, &build4)
+	simu.Environnement.Grid.AddBuildingToCell(build4.Position, &build4)
 
 	simu.Environnement.Buildings = append(simu.Environnement.Buildings, &build5)
-	simu.Environnement.Grid.AddBuildingToCell(com.Position{X: 7, Y: 5}, &build5)
+	simu.Environnement.Grid.AddBuildingToCell(build5.Position, &build5)
 
-	_ = CreateNAgents(simu, 200)
+	_ = CreateNAgents(simu, 20)
+
+	
 	return simu
 }
 
@@ -92,6 +104,18 @@ func CreateNAgents(simu *sim.Simulation, n int) []*com.Agent {
 		case com.BuildingTypeHospital:
 			hospitals = append(hospitals, b)
 		}
+	}
+
+	println("Buildings found:")
+	println("Homes:", len(homes))
+	println("Factories:", len(factories))
+	println("Schools:", len(schools))
+	println("Hospitals:", len(hospitals))
+
+	print("Positions:")
+	for _, h := range homes {
+		pos := h.GetPosition()
+		print(" Home at (", pos.X, ",", pos.Y, ") ")
 	}
 
 	// Sécurité : éviter les crash si pas de bâtiment
@@ -153,6 +177,7 @@ func CreateNAgents(simu *sim.Simulation, n int) []*com.Agent {
 			Profession: com.ProfessionWorker,
 			Home:       homes[i%len(homes)],
 			Work:       factories[i%len(factories)],
+			GoingToWork: true,
 		}
 		agents[i] = agent
 		simu.Environnement.AddAgent(agent, com.Position{X: i % simu.Environnement.Grid.Width(), Y: i / simu.Environnement.Grid.Width()})
@@ -172,6 +197,8 @@ func CreateNAgents(simu *sim.Simulation, n int) []*com.Agent {
 			Traits:     traits,
 			Profession: com.ProfessionResident,
 			Home:       homes[i%len(homes)],
+			GoingToWork: true,
+
 		}
 		agents[i] = agent
 		simu.Environnement.AddAgent(agent, com.Position{X: i % simu.Environnement.Grid.Width(), Y: i / simu.Environnement.Grid.Width()})
@@ -192,6 +219,8 @@ func CreateNAgents(simu *sim.Simulation, n int) []*com.Agent {
 			Profession: com.ProfessionTeacher,
 			Home:       homes[i%len(homes)],
 			Work:       schools[i%len(schools)],
+			GoingToWork: true,
+
 		}
 		agents[i] = agent
 		simu.Environnement.AddAgent(agent, com.Position{X: i % simu.Environnement.Grid.Width(), Y: i / simu.Environnement.Grid.Width()})
@@ -212,6 +241,8 @@ func CreateNAgents(simu *sim.Simulation, n int) []*com.Agent {
 			Profession: com.ProfessionDoctor,
 			Home:       homes[i%len(homes)],
 			Work:       hospitals[i%len(hospitals)],
+			GoingToWork: true,
+
 		}
 		agents[i] = agent
 		simu.Environnement.AddAgent(agent, com.Position{X: i % simu.Environnement.Grid.Width(), Y: i / simu.Environnement.Grid.Width()})

@@ -119,6 +119,16 @@ func (s *Simulation) Start() {
 			fmt.Printf("❌ Proposition %d ultimately rejected after %d iterations\n", current.Id, iter)
 		}
 	}
+
+	// Boucle principale de simulation
+	go func() {
+		for s.State == Running {
+			// Afficher le temps
+			fmt.Printf("📅 Jour %d - 🕒 Heure %d\n", com.GlobalClock.Day, com.GlobalClock.Hour)
+
+			time.Sleep(500 * time.Millisecond) // même tick que ton clock
+		}
+	}()
 }
 
 // Stop stops all running agents.
