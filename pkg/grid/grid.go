@@ -10,13 +10,13 @@ import (
 // with width * height cells
 // readonly
 type Grid struct {
-    width  int
-    height int
-    cells  [][]Cell
-    agtPos map[*com.Agent]com.Position
-    buildingPos map[com.Position]*com.Building
-	buildings []*com.Building
-    sync.RWMutex
+	width       int
+	height      int
+	cells       [][]Cell
+	agtPos      map[*com.Agent]com.Position
+	buildingPos map[com.Position]*com.Building
+	buildings   []*com.Building
+	sync.RWMutex
 }
 
 func (g *Grid) validateCoordinates(pos com.Position) bool {
