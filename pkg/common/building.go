@@ -8,13 +8,12 @@ const (
 	BuildingTypeHospital BuildingType = "Hospital"
 	BuildingTypeFactory  BuildingType = "Factory"
 	BuildingTypeHome     BuildingType = "Home"
-
 )
 
 type Stat string
 
 type Building struct {
-	Type BuildingType
+	Type     BuildingType
 	Position Position
 }
 

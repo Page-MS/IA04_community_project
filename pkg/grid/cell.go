@@ -92,4 +92,3 @@ func newCell(x, y int) Cell {
 		AgentsOnCell: []*common.Agent{},
 	}
 }
-

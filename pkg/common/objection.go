@@ -3,7 +3,8 @@ package common
 type ObjectionId string
 
 type Objection struct {
-	id                  ObjectionId
-	propositionIntiale  Proposition
-	propositionNouvelle Proposition
+	Id                  ObjectionId
+	PropositionInitiale Proposition
+	PropositionNouvelle Proposition
+	AgentId             AgentId
 }

@@ -18,25 +18,24 @@ type Clock struct {
 var GlobalClock *Clock
 
 func InitClock(tick time.Duration) {
-    GlobalClock = &Clock{
-        Hour: 6,     // 6h du matin
-        Day:  0,     // 0 = Lundi
-        Tick: tick,
-    }
+	GlobalClock = &Clock{
+		Hour: 6, // 6h du matin
+		Day:  0, // 0 = Lundi
+		Tick: tick,
+	}
 
-    go func() {
-        ticker := time.NewTicker(tick)
-        defer ticker.Stop()
-        for range ticker.C {
-            GlobalClock.Hour++
-            if GlobalClock.Hour >= 24 {
-                GlobalClock.Hour = 0
-                GlobalClock.Day = (GlobalClock.Day + 1) % 7
-            }
-        }
-    }()
+	go func() {
+		ticker := time.NewTicker(tick)
+		defer ticker.Stop()
+		for range ticker.C {
+			GlobalClock.Hour++
+			if GlobalClock.Hour >= 24 {
+				GlobalClock.Hour = 0
+				GlobalClock.Day = (GlobalClock.Day + 1) % 7
+			}
+		}
+	}()
 }
-
 
 func (c *Clock) DayName() string {
 	switch c.Day {
@@ -65,7 +64,6 @@ func (c *Clock) PhaseName() string {
 	}
 	return "Soir"
 }
-
 
 func (c *Clock) Phase() DayPhase {
 	if c.Hour >= 8 && c.Hour < 18 {

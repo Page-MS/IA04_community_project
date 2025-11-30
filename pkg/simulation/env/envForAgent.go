@@ -2,51 +2,55 @@ package simulation
 
 import com "IA04/simulation/pkg/common"
 
-type envForAgent struct {
-	env   *Environnement
-	agent *com.Agent
+type EnvForAgent struct {
+	Env   *Environnement
+	Agent *com.Agent
 }
 
-func (ea *envForAgent) Move(pos com.Position) bool {
-	return ea.env.Move(ea.agent, pos)
+func (ea *EnvForAgent) Move(pos com.Position) bool {
+	return ea.Env.Move(ea.Agent, pos)
 }
 
-func (ea *envForAgent) GetPosition() (com.Position, bool) {
-	return ea.env.Grid.GetAgentPosition(ea.agent)
+func (ea *EnvForAgent) GetPosition() (com.Position, bool) {
+	return ea.Env.Grid.GetAgentPosition(ea.Agent)
 }
 
-func (ea *envForAgent) GetAllAgents() []*com.Agent {
-	return ea.env.GetAllAgents()
+func (ea *EnvForAgent) GetAllAgents() []*com.Agent {
+	return ea.Env.GetAllAgents()
 }
 
-func (ea *envForAgent) GetWidth() int {
-	return ea.env.Grid.Width()
+func (ea *EnvForAgent) GetWidth() int {
+	return ea.Env.Grid.Width()
 }
 
-func (ea *envForAgent) GetHeight() int {
-	return ea.env.Grid.Height()
+func (ea *EnvForAgent) GetHeight() int {
+	return ea.Env.Grid.Height()
 }
 
-func (ea *envForAgent) GetPositionOf(agentId com.AgentId) (com.Position, bool) {
-	return ea.env.Grid.GetAgentPosition(ea.env.GetAgentById(agentId))
+func (ea *EnvForAgent) GetPositionOf(agentId com.AgentId) (com.Position, bool) {
+	return ea.Env.Grid.GetAgentPosition(ea.Env.GetAgentById(agentId))
 }
 
-func (ea *envForAgent) GetBuildingPosition(buildType com.BuildingType) (com.Position, bool) {
+func (ea *EnvForAgent) IsSpotFree(pos com.Position) bool {
+	return IsSpotFree(ea.Env, pos)
+}
+
+func (ea *EnvForAgent) GetBuildingPosition(buildType com.BuildingType) (com.Position, bool) {
 	// Parcours tous les bâtiments connus dans l'environnement
-	for _, b := range ea.env.Buildings {
+	for _, b := range ea.Env.Buildings {
 		if b.Type == buildType {
-			return ea.env.Grid.GetBuildingPosition(b.Type)
+			return ea.Env.Grid.GetBuildingPosition(b.Type)
 		}
 	}
 	return com.Position{}, false
 }
 
-func (ea *envForAgent) GetAgentsNearPosition(pos com.Position, radius int) []*com.Agent {
+func (ea *EnvForAgent) GetAgentsNearPosition(pos com.Position, radius int) []*com.Agent {
 	agents := []*com.Agent{}
 	for y := pos.Y - radius; y <= pos.Y+radius; y++ {
 		for x := pos.X - radius; x <= pos.X+radius; x++ {
 			currentPos := com.Position{X: x, Y: y}
-			cell, ok := ea.env.Grid.GetCell(currentPos)
+			cell, ok := ea.Env.Grid.GetCell(currentPos)
 			if ok {
 				agents = append(agents, cell.GetAgentsOnCell()...)
 			}
