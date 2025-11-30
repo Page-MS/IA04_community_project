@@ -1,43 +1,51 @@
 package common
 
-import "time"
+import (
+	"sync"
+	"time"
+)
 
 type DayPhase int
 
 const (
 	Morning DayPhase = iota
+	Afternoon
 	Evening
 )
 
-type Clock struct {
+type DayTimeClock struct {
 	Hour int
 	Day  int
 	Tick time.Duration
+	sync.RWMutex
 }
 
-var GlobalClock *Clock
-
-func InitClock(tick time.Duration) {
-	GlobalClock = &Clock{
+func NewDayTimeClock(tick time.Duration) *DayTimeClock {
+	return &DayTimeClock{
 		Hour: 6, // 6h du matin
 		Day:  0, // 0 = Lundi
 		Tick: tick,
 	}
-
-	go func() {
-		ticker := time.NewTicker(tick)
-		defer ticker.Stop()
-		for range ticker.C {
-			GlobalClock.Hour++
-			if GlobalClock.Hour >= 24 {
-				GlobalClock.Hour = 0
-				GlobalClock.Day = (GlobalClock.Day + 1) % 7
-			}
-		}
-	}()
 }
 
-func (c *Clock) DayName() string {
+func (c *DayTimeClock) Start() {
+	ticker := time.NewTicker(c.Tick)
+	defer ticker.Stop()
+	for range ticker.C {
+		c.Lock()
+		c.Hour++
+		if c.Hour >= 24 {
+			c.Hour = 0
+			c.Day = (c.Day + 1) % 7
+		}
+		c.Unlock()
+	}
+}
+
+func (c *DayTimeClock) DayName() string {
+	c.RLock()
+	defer c.RUnlock()
+
 	switch c.Day {
 	case 0:
 		return "Lundi"
@@ -58,20 +66,36 @@ func (c *Clock) DayName() string {
 	}
 }
 
-func (c *Clock) PhaseName() string {
+func (c *DayTimeClock) GetCurrentHour() int {
+	c.RLock()
+	defer c.RUnlock()
+	return c.Hour
+}
+
+func (c *DayTimeClock) PhaseName() string {
+	c.RLock()
+	defer c.RUnlock()
 	if c.Phase() == Morning {
 		return "Matin"
+	} else if c.Phase() == Afternoon {
+		return "Après-midi"
 	}
 	return "Soir"
 }
 
-func (c *Clock) Phase() DayPhase {
-	if c.Hour >= 8 && c.Hour < 18 {
+func (c *DayTimeClock) Phase() DayPhase {
+	c.RLock()
+	defer c.RUnlock()
+	if c.Hour >= 8 && c.Hour < 12 {
 		return Morning
+	} else if c.Hour >= 12 && c.Hour < 18 {
+		return Afternoon
 	}
 	return Evening
 }
 
-func (c *Clock) IsWeekend() bool {
+func (c *DayTimeClock) IsWeekend() bool {
+	c.RLock()
+	defer c.RUnlock()
 	return c.Day == 5 || c.Day == 6
 }

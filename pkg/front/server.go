@@ -45,7 +45,7 @@ func (s *Server) sendSimuStateSSE(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Send update to front every x ms
-	ticker := time.NewTicker(com.UpdateInterval)
+	ticker := time.NewTicker(com.ServerUpdateInterval)
 	defer ticker.Stop()
 
 	for {

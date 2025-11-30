@@ -15,7 +15,7 @@
         x,  y, agt
     }: Props = $props();
 
-    const instance = new AgentInstance(0, 0, agt);
+    const instance = new AgentInstance(0, -0, agt);
 
     let pos = $derived(instance.pos)
 
@@ -33,7 +33,7 @@
             instance.scale.set(1.2);
         }}
         onpointerleave={() => {
-            instance.color = new Color("black");
+            instance.color = new Color("white");
             instance.scale.set(1);
         }}
         onclick={() => {

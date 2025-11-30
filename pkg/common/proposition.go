@@ -22,7 +22,7 @@ type Proposition struct {
 
 func CreateRandomProposition(id int, env EnvironnementForAgent) Proposition {
 	//select a building type randomly
-	buildingType := []BuildingType{BuildingTypeSchool, BuildingTypeHospital, BuildingTypeFactory, BuildingTypeHome}
+	buildingType := []BuildingType{SchoolBuild, HospitalBuild, FactoryBuild, HomeBuild}
 	randIndex := rand.Intn(len(buildingType))
 	selectedType := buildingType[randIndex]
 

@@ -23,9 +23,9 @@ var AllStates = []State{
 }
 
 type Simulation struct {
-	State         State
-	Environnement *env.Environnement
-	CurrentStep   int
+	State              State
+	Environnement      *env.Environnement
+	PropositionCounter int
 }
 
 func NewSimulation(width, height int) *Simulation {
@@ -39,17 +39,18 @@ func (s *Simulation) Start() {
 	if s.Environnement == nil {
 		return
 	}
-	s.Environnement.StartAgents()
+	s.Environnement.Start()
+
 	s.State = Running
 	fmt.Println("Simulation started with", len(s.Environnement.GetAllAgents()), "agents.")
-	s.CurrentStep = 0
+	s.PropositionCounter = 0
 	for s.State == Running {
-		s.CurrentStep++
+		s.PropositionCounter++
 		// Create an envForAgent wrapper for proposition generation
 		envWrapper := &env.EnvForAgent{Env: s.Environnement}
 		// We send the proposition to all agents and if none of them object we add the building to the environment
 		// Initial proposition
-		current := com.CreateRandomProposition(s.CurrentStep, envWrapper)
+		current := com.CreateRandomProposition(s.PropositionCounter, envWrapper)
 		// Try to resolve objections iteratively using the first objection received
 		maxIterations := 5
 		iter := 0
@@ -119,16 +120,6 @@ func (s *Simulation) Start() {
 			fmt.Printf("❌ Proposition %d ultimately rejected after %d iterations\n", current.Id, iter)
 		}
 	}
-
-	// Boucle principale de simulation
-	go func() {
-		for s.State == Running {
-			// Afficher le temps
-			fmt.Printf("📅 Jour %d - 🕒 Heure %d\n", com.GlobalClock.Day, com.GlobalClock.Hour)
-
-			time.Sleep(500 * time.Millisecond) // même tick que ton clock
-		}
-	}()
 }
 
 // Stop stops all running agents.
@@ -173,25 +164,15 @@ func (s *Simulation) GetSim() *Simulation {
 
 // MarshalJSON marshals the simulation to JSON
 func (s *Simulation) MarshalJSON() ([]byte, error) {
-	grid, err := json.Marshal(s.Environnement.Grid)
-	if err != nil {
-		return nil, err
-	}
-	agents, err := json.Marshal(s.Environnement.Agents)
-	if err != nil {
-		return nil, err
-	}
-	build, err := json.Marshal(s.Environnement.Buildings)
+	env, err := json.Marshal(s.Environnement)
 	if err != nil {
 		return nil, err
 	}
 	return json.Marshal(struct {
-		Grid   json.RawMessage `json:"grid"`
-		Agents json.RawMessage `json:"agents"`
-		Build  json.RawMessage `json:"buildings"`
+		Env                json.RawMessage `json:"env"`
+		PropositionCounter int             `json:"proposition_counter"`
 	}{
-		Grid:   grid,
-		Agents: agents,
-		Build:  build,
+		Env:                env,
+		PropositionCounter: s.PropositionCounter,
 	})
 }

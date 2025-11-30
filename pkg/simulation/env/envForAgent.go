@@ -7,6 +7,10 @@ type EnvForAgent struct {
 	Agent *com.Agent
 }
 
+func (ea *EnvForAgent) GetDayTimeClock() *com.DayTimeClock {
+	return ea.Env.DayTimeClock
+}
+
 func (ea *EnvForAgent) Move(pos com.Position) bool {
 	return ea.Env.Move(ea.Agent, pos)
 }
@@ -32,7 +36,7 @@ func (ea *EnvForAgent) GetPositionOf(agentId com.AgentId) (com.Position, bool) {
 }
 
 func (ea *EnvForAgent) IsSpotFree(pos com.Position) bool {
-	return IsSpotFree(ea.Env, pos)
+	return NoBuildingAtPos(ea.Env, pos)
 }
 
 func (ea *EnvForAgent) GetBuildingPosition(buildType com.BuildingType) (com.Position, bool) {

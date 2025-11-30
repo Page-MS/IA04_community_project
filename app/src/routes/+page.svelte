@@ -4,12 +4,6 @@
 
     import type { Simu } from "../types";
 
-    let grid: Simu["grid"] = $state({
-        width: 0,
-        height: 0,
-        cells: [],
-        agent_positions: {},
-    });
     let simu: Simu | undefined = $state()
 
     let error = $state(false);
@@ -17,7 +11,6 @@
     const stream = new EventSource("http://localhost:8080/simu-state");
     stream.onmessage = (e) => {
         const data: { data: Simu } = JSON.parse(e.data);
-        grid = data.data.grid;
         simu = data.data
         error = false;
     };
@@ -43,9 +36,9 @@
 </script>
 
 <main class="h-screen w-screen bg-gray-800 flex items-center justify-center">
-    {#if (grid.width === 0 || grid.height === 0 || error)}
+    {#if (!simu || error)}
         <p class="text-white text-2xl animate-pulse">Waiting for simulation data...</p>
     {:else if simu}
-        <IsoCanvas {simu} {grid} />
+        <IsoCanvas {simu} />
     {/if}
 </main>

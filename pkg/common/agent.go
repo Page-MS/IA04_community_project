@@ -9,6 +9,7 @@ import (
 
 // Represents the environment as perceived by an agent
 type EnvironnementForAgent interface {
+	GetDayTimeClock() *DayTimeClock
 	Move(newPos Position) bool
 	GetPosition() (Position, bool)
 	GetPositionOf(agentId AgentId) (Position, bool)
@@ -23,8 +24,6 @@ type EnvironnementForAgent interface {
 	// # Ideas for future methods
 	// * Get nearby entities * //
 	// --
-	// * Get agents within a certain radius * //
-	// --
 	// * Proposal management methods * //
 	// GetCurrentProposal() (current *Proposal) | nil
 	// -> More of a struct that exposes some methods to get infos but not modify it
@@ -37,25 +36,12 @@ type EnvironnementForAgent interface {
 
 type AgentId string
 
-// Définir les professions
-type Profession string
-
 const (
 	ProfessionTeacher  Profession = "Teacher"
 	ProfessionDoctor   Profession = "Doctor"
 	ProfessionWorker   Profession = "FactoryWorker"
 	ProfessionResident Profession = "Resident"
 )
-
-// GetProfessionBuildingMap retourne l'association entre une profession et le type de bâtiment correspondant.
-func GetProfessionBuildingMap() map[Profession]BuildingType {
-	return map[Profession]BuildingType{
-		ProfessionTeacher:  BuildingTypeSchool,
-		ProfessionDoctor:   BuildingTypeHospital,
-		ProfessionWorker:   BuildingTypeFactory,
-		ProfessionResident: BuildingTypeHome,
-	}
-}
 
 type Agent struct {
 	Id          AgentId
@@ -85,44 +71,6 @@ type Agent struct {
 }
 
 /** PUBLIC METHODS **/
-
-func (a *Agent) MarshalJSON() ([]byte, error) {
-	agtCroises := []AgentId{}
-	for _, agt := range a.AgentsCroises {
-		agtCroises = append(agtCroises, agt.Id)
-	}
-	agentJSON := struct {
-		Id            AgentId    `json:"id"`
-		Name          string     `json:"name"`
-		Traits        []Trait    `json:"traits"`
-		Mood          Mood       `json:"mood"`
-		Profession    Profession `json:"profession"`
-		AgentsCroises []AgentId  `json:"agents_croises,omitempty"`
-	}{
-		Id:            a.Id,
-		Name:          a.Name,
-		Traits:        a.Traits,
-		Mood:          a.Mood,
-		Profession:    a.Profession,
-		AgentsCroises: agtCroises,
-	}
-	return json.Marshal(agentJSON)
-}
-
-func (a *Agent) UpdateDestination(clock *Clock) {
-	if clock.IsWeekend() {
-		// Week-end : l’agent reste à la maison
-		a.GoingToWork = false
-		return
-	}
-
-	// Jour de semaine : matin → travail, soir → domicile
-	if clock.Phase() == Morning {
-		a.GoingToWork = true
-	} else {
-		a.GoingToWork = false
-	}
-}
 
 // Start launches a goroutine running the percept->decide->act loop for the agent.
 // It returns immediately. Use Stop() to end the loop.
@@ -162,49 +110,35 @@ func (a *Agent) Percept(e EnvironnementForAgent) {
 	if ok {
 		a.pos = &pos
 	}
-	// We note the list of all of the agents near us in AgentsCroises
+
+	// Mettre à jour la destination selon l’heure/jour
+	a.UpdateDestination(e.GetDayTimeClock())
+
+	// Note Nearby agents
 	a.AgentsCroises = e.GetAgentsNearPosition(pos, 2)
 	a.NbAgentsPerçus = len(a.AgentsCroises)
-	// fmt.Printf("Agent %s perceived %d agents nearby.\n", a.Id, a.NbAgentsPerçus)
 }
 
 // Decide processes the agent's decision-making logic
 func (a *Agent) Decide() {
-	// Mettre à jour la destination selon l’heure/jour
-	if GlobalClock != nil {
-		a.UpdateDestination(GlobalClock)
-	}
 
 	a.probabilityToMakeAnObjection = a.computeProbabilityToMakeAnObjection(a.CurrentSimulationProposition)
 	var tirage = rand.Float64()
 	if tirage <= a.probabilityToMakeAnObjection {
 		a.willObject = true
-		//fmt.Printf("/////////////////////////////////////////////////////////// Will object: %s \n", a.Id)
 		go func() {
 			a.objection = a.decideObjection(a.CurrentSimulationProposition)
-			// Send objection through channel
+
+			// TODO: refacto avec un select + timeout
 			select {
 			case a.objectionCh <- a.objection:
 				fmt.Printf("Agent %s sent objection\n", a.Id)
 			default:
-				//fmt.Printf("Agent %s: objection channel full, skipping\n", a.Id)
+
 			}
 		}()
 
 	}
-
-	fmt.Printf("[Agent %s] %s (%s) -> %s\n",
-		a.Name,
-		GlobalClock.DayName(),
-		GlobalClock.PhaseName(),
-		func() string {
-			if a.GoingToWork {
-				return "Travail 👷"
-			}
-			return "Maison 🏠"
-		}(),
-	)
-
 }
 
 // Agent comportement
@@ -253,8 +187,38 @@ func (a *Agent) Act(e EnvironnementForAgent) {
 	}
 }
 
+// GetObjectionChannel returns the objection channel for this agent
+func (a *Agent) GetObjectionChannel() <-chan Objection {
+	return a.objectionCh
+}
+
+// Set the "GoingToWork" flag based on the current time in the clock
+// Weekends: stay home
+// Weekdays: morning -> work, evening -> home
+func (a *Agent) UpdateDestination(clock *DayTimeClock) {
+	// Week-end : l’agent reste à la maison
+	if clock.IsWeekend() {
+		a.GoingToWork = false
+		return
+	}
+
+	if clock.Phase() == Evening {
+		a.GoingToWork = false
+	} else {
+		a.GoingToWork = true
+	}
+}
+
+/* PUBLIC GETTERS */
+
 func (a *Agent) GetId() AgentId {
 	return a.Id
+}
+func GetHomeBuilding(agent *Agent) *Building {
+	return agent.Home
+}
+func GetWorkBuilding(agent *Agent) *Building {
+	return agent.Work
 }
 
 /** PRIVATE METHODS **/
@@ -342,10 +306,6 @@ func (a *Agent) computeProbabilityToMakeAnObjection(proposition Proposition) flo
 	return score
 }
 
-// GetObjectionChannel returns the objection channel for this agent
-func (a *Agent) GetObjectionChannel() <-chan Objection {
-	return a.objectionCh
-}
 func (a *Agent) decideObjection(proposition Proposition) Objection {
 	// logProposition(proposition)
 	var objection = Objection{
@@ -355,7 +315,7 @@ func (a *Agent) decideObjection(proposition Proposition) Objection {
 	}
 
 	// Available building types to choose from
-	buildingTypes := []BuildingType{BuildingTypeSchool, BuildingTypeHospital, BuildingTypeFactory}
+	buildingTypes := []BuildingType{SchoolBuild, HospitalBuild, FactoryBuild}
 
 	var objectionScore = a.probabilityToMakeAnObjection
 	// We check if changing a component of the proposition lower enough the probability to make an objection
@@ -400,10 +360,30 @@ func (a *Agent) decideObjection(proposition Proposition) Objection {
 	return objection
 }
 
-func GetHomeBuildingForAgent(agent *Agent) *Building {
-	return agent.Home
-}
-
-func GetWorkBuildingForAgent(agent *Agent) *Building {
-	return agent.Work
+/* JSON Marshalling */
+func (a *Agent) MarshalJSON() ([]byte, error) {
+	agtCroises := []AgentId{}
+	for _, agt := range a.AgentsCroises {
+		agtCroises = append(agtCroises, agt.Id)
+	}
+	agentJSON := struct {
+		Id            AgentId    `json:"id"`
+		Name          string     `json:"name"`
+		Traits        []Trait    `json:"traits"`
+		Mood          Mood       `json:"mood"`
+		Profession    Profession `json:"profession"`
+		AgentsCroises []AgentId  `json:"agents_croises,omitempty"`
+		Home          *Building  `json:"home,omitempty"`
+		Work          *Building  `json:"work,omitempty"`
+	}{
+		Id:            a.Id,
+		Name:          a.Name,
+		Traits:        a.Traits,
+		Mood:          a.Mood,
+		Profession:    a.Profession,
+		AgentsCroises: agtCroises,
+		Home:          a.Home,
+		Work:          a.Work,
+	}
+	return json.Marshal(agentJSON)
 }

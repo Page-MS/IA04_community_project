@@ -11,14 +11,16 @@
 
 <div class="">
     <div><strong>Cell Position:</strong> ({cell.x}, {cell.y})</div>
-    <div><strong>Agents on Cell:</strong></div>
+    {#if cell.building}
+        <div><strong>Building:</strong> {cell.building.Type}</div>
+    {/if}
     {#if cell.agents_on_cell && cell.agents_on_cell.length > 0}
+        {@const agents = cell.agents_on_cell.toSorted((a, b) => a.id.localeCompare(b.id))}
+        <div><strong>Agents on Cell:</strong></div>
         <ul class="">
-            {#each cell.agents_on_cell as agent (agent.id)}
+            {#each agents as agent (agent.id)}
                 <li class="ml-4">{agent.name} (ID: {agent.id})</li>
             {/each}
         </ul>
-    {:else}
-        <div>No agents on this cell.</div>
     {/if}
 </div>

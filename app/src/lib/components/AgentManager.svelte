@@ -2,20 +2,18 @@
     import AgentComp from "./Agent.svelte";
     import { T } from "@threlte/core"
     import { Instance, InstancedMesh } from "@threlte/extras"
-    import type { Agent, Simu } from "$types";
+    import type { Simu } from "$types";
 
     interface Props {
-      agents: Agent[];
-      grid: Simu['grid']
+      env: Simu['env'];
     }
     let {
-      agents,
-      grid
+      env
     }: Props = $props();
 
     let agts = $derived.by(() => {
-      return agents.map(agent => {
-        const pos = grid.agent_positions[agent.id];
+      return env.agents.map(agent => {
+        const pos = env.grid.agent_positions[agent.id];
         if (!pos) {
           return null;
         }
@@ -34,7 +32,8 @@
     
     <!-- Dummy to trigger render on each side, its a weird issue-->
     <Instance
-      position={[grid.width/2, -1, grid.height/2]} >
+      color={'black'}
+      position={[env.grid.width/2, -0.2, env.grid.height/2]} >
     </Instance>
     <!-- Agents-->
     {#each agts as {x, y, agt} (agt.id)}

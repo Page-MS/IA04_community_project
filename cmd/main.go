@@ -11,13 +11,9 @@ import (
 
 func main() {
 
-	com.InitClock(500 * time.Millisecond)
+	com.NewDayTimeClock(500 * time.Millisecond)
 
 	simu := CreateSimulation()
-
-	fmt.Println("Grid:")
-	fmt.Println(simu.Environnement.Grid.String())
-	fmt.Println("Legend: \"BX\"\n  B is a building is on the cell\n  X for the number of agent on the cell")
 
 	// server
 	bridge := front.NewInteractionBridge(simu)
@@ -40,50 +36,34 @@ func main() {
 func CreateSimulation() *sim.Simulation {
 	simu := sim.NewSimulation(15, 15)
 
-	build1 := com.Building{
-		Type: com.BuildingTypeFactory,
-	}
-
-	build2 := com.Building{
-		Type: com.BuildingTypeHome,
-	}
-
-	build3 := com.Building{
-		Type: com.BuildingTypeHospital,
-	}
-
-	build4 := com.Building{
-		Type: com.BuildingTypeSchool,
-	}
-
-	build5 := com.Building{
-		Type: com.BuildingTypeHome,
-	}
-
-	build1.Position = com.Position{X: 1, Y: 1}
-	simu.Environnement.Buildings = append(simu.Environnement.Buildings, &build1)
-	simu.Environnement.Grid.AddBuildingToCell(build1.Position, &build1)
-
-	build2.Position = com.Position{X: 3, Y: 6}
-	build3.Position = com.Position{X: 8, Y: 9}
-	build4.Position = com.Position{X: 10, Y: 10}
-	build5.Position = com.Position{X: 7, Y: 5}
-
-	simu.Environnement.Buildings = append(simu.Environnement.Buildings, &build2)
-	simu.Environnement.Grid.AddBuildingToCell(build2.Position, &build2)
-
-	simu.Environnement.Buildings = append(simu.Environnement.Buildings, &build3)
-	simu.Environnement.Grid.AddBuildingToCell(build3.Position, &build3)
-
-	simu.Environnement.Buildings = append(simu.Environnement.Buildings, &build4)
-	simu.Environnement.Grid.AddBuildingToCell(build4.Position, &build4)
-
-	simu.Environnement.Buildings = append(simu.Environnement.Buildings, &build5)
-	simu.Environnement.Grid.AddBuildingToCell(build5.Position, &build5)
+	CreateInitialBuildings(simu)
 
 	_ = CreateNAgents(simu, 20)
 
 	return simu
+}
+
+func CreateInitialBuildings(simu *sim.Simulation) {
+	simu.Environnement.AddBuilding(&com.Building{
+		Type:     com.FactoryBuild,
+		Position: com.Position{X: 0, Y: 0},
+	})
+	simu.Environnement.AddBuilding(&com.Building{
+		Type:     com.HomeBuild,
+		Position: com.Position{X: 3, Y: 6},
+	})
+	simu.Environnement.AddBuilding(&com.Building{
+		Type:     com.HospitalBuild,
+		Position: com.Position{X: 8, Y: 9},
+	})
+	simu.Environnement.AddBuilding(&com.Building{
+		Type:     com.SchoolBuild,
+		Position: com.Position{X: 10, Y: 10},
+	})
+	simu.Environnement.AddBuilding(&com.Building{
+		Type:     com.HomeBuild,
+		Position: com.Position{X: 7, Y: 5},
+	})
 }
 
 func CreateNAgents(simu *sim.Simulation, n int) []*com.Agent {
@@ -93,56 +73,26 @@ func CreateNAgents(simu *sim.Simulation, n int) []*com.Agent {
 	var homes, factories, schools, hospitals []*com.Building
 	for _, b := range simu.Environnement.Buildings {
 		switch b.Type {
-		case com.BuildingTypeHome:
+		case com.HomeBuild:
 			homes = append(homes, b)
-		case com.BuildingTypeFactory:
+		case com.FactoryBuild:
 			factories = append(factories, b)
-		case com.BuildingTypeSchool:
+		case com.SchoolBuild:
 			schools = append(schools, b)
-		case com.BuildingTypeHospital:
+		case com.HospitalBuild:
 			hospitals = append(hospitals, b)
 		}
 	}
 
-	println("Buildings found:")
-	println("Homes:", len(homes))
-	println("Factories:", len(factories))
-	println("Schools:", len(schools))
-	println("Hospitals:", len(hospitals))
+	// TODO: check if no empty building lists
 
-	print("Positions:")
-	for _, h := range homes {
-		pos := h.GetPosition()
-		print(" Home at (", pos.X, ",", pos.Y, ") ")
-	}
-
-	// Sécurité : éviter les crash si pas de bâtiment
-	if len(homes) == 0 {
-		fmt.Println("WARNING: No home found")
-	}
-	if len(factories) == 0 {
-		fmt.Println("WARNING: No factory found")
-	}
-	if len(schools) == 0 {
-		fmt.Println("WARNING: No school found")
-	}
-	if len(hospitals) == 0 {
-		fmt.Println("WARNING: No hospital found")
-	}
 	// We remove a trait randomly for each job to increase corelation of opinions between same-job agents
-	traitsForWorkers := make([]com.Trait, 0)
 	traitsForResidents := make([]com.Trait, 0)
 	traitsForTeachers := make([]com.Trait, 0)
 	traitsForDoctors := make([]com.Trait, 0)
 
 	randTraitIndex := rand.Intn(len(com.AllTraits))
-	for i, trait := range com.AllTraits {
-		if i != randTraitIndex {
-			traitsForWorkers = append(traitsForWorkers, trait)
-		}
-	}
 
-	randTraitIndex = rand.Intn(len(com.AllTraits))
 	for i, trait := range com.AllTraits {
 		if i != randTraitIndex {
 			traitsForResidents = append(traitsForResidents, trait)

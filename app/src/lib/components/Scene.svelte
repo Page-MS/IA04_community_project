@@ -6,17 +6,18 @@
     import AgentManager from "./AgentManager.svelte";
 
     type Props = {
-        grid: Simu["grid"];
         simu: Simu;
     };
-    let { grid, simu }: Props = $props();
+    let { simu }: Props = $props();
+
+    let grid = $derived(simu.env.grid);
 
     interactivity({
         filter(items) {
             // only report the first intersection
             return items.slice(0, 1)
         }
-    })
+    });
 </script>
 
 
@@ -37,7 +38,7 @@
 <T.DirectionalLight position={[0, 10, 10]} />
 
 <!-- Agents -->
-<AgentManager grid={grid} agents={simu.agents} />
+<AgentManager env={simu.env} />
 
 <!-- Grid -->
 <Grid {grid} />

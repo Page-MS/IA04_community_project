@@ -4,10 +4,10 @@ package common
 type BuildingType string
 
 const (
-	BuildingTypeSchool   BuildingType = "School"
-	BuildingTypeHospital BuildingType = "Hospital"
-	BuildingTypeFactory  BuildingType = "Factory"
-	BuildingTypeHome     BuildingType = "Home"
+	SchoolBuild   BuildingType = "School"
+	HospitalBuild BuildingType = "Hospital"
+	FactoryBuild  BuildingType = "Factory"
+	HomeBuild     BuildingType = "Home"
 )
 
 type Stat string
@@ -27,28 +27,28 @@ const (
 )
 
 var BuildingStats = map[BuildingType]map[Stat]float64{
-	BuildingTypeSchool: {
+	SchoolBuild: {
 		StatNoise:        30.0,
 		StatPollution:    20.0,
 		StatEducation:    80.0,
 		StatHealthcare:   0.0,
 		StatProductivity: 10.0,
 	},
-	BuildingTypeHospital: {
+	HospitalBuild: {
 		StatNoise:        20.0,
 		StatPollution:    30.0,
 		StatEducation:    0.0,
 		StatHealthcare:   90.0,
 		StatProductivity: 5.0,
 	},
-	BuildingTypeFactory: {
+	FactoryBuild: {
 		StatNoise:        80.0,
 		StatPollution:    90.0,
 		StatEducation:    0.0,
 		StatHealthcare:   0.0,
 		StatProductivity: 100.0,
 	},
-	BuildingTypeHome: {
+	HomeBuild: {
 		StatNoise:        10.0,
 		StatPollution:    10.0,
 		StatEducation:    20.0,

@@ -4,7 +4,6 @@ import (
 	"container/heap"
 	"fmt"
 	"math"
-	"time"
 )
 
 // AStar calcul optimal
@@ -30,7 +29,7 @@ func AStar(start, goal Position, e EnvironnementForAgent, agentId AgentId) []Pos
 	for openSet.Len() > 0 {
 		iter++
 		if iter > maxIter {
-			debugLog("AStar: iteration limit reached")
+			fmt.Println("Limit reached")
 			return nil
 		}
 
@@ -131,9 +130,4 @@ func isPositionFreeForAgent(e EnvironnementForAgent, pos Position, agentId Agent
 		}
 	}
 	return true
-}
-
-// Logging simple
-func debugLog(format string, a ...interface{}) {
-	fmt.Printf("[%s][A*] %s\n", time.Now().Format("15:04:05"), fmt.Sprintf(format, a...))
 }
