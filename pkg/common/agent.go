@@ -37,10 +37,10 @@ type EnvironnementForAgent interface {
 type AgentId string
 
 const (
-	ProfessionTeacher  Profession = "Teacher"
-	ProfessionDoctor   Profession = "Doctor"
-	ProfessionWorker   Profession = "FactoryWorker"
-	ProfessionResident Profession = "Resident"
+	Teacher  Profession = "Teacher"
+	Doctor   Profession = "Doctor"
+	Worker   Profession = "FactoryWorker"
+	Resident Profession = "Resident"
 )
 
 type Agent struct {
