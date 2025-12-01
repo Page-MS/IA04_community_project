@@ -102,6 +102,10 @@ func (s *Simulation) Start() {
 				s.Environnement.Buildings = append(s.Environnement.Buildings, building)
 				s.Environnement.Grid.AddBuildingToCell(current.Coords, building)
 				accepted = true
+				for _, agent := range agents {
+					//We notify the agents that the proposition was accepted
+					agent.ProcessThatPropositionWasAccepted()
+				}
 				break
 			}
 

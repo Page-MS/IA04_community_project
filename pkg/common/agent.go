@@ -60,6 +60,7 @@ type Agent struct {
 
 	willObject                   bool
 	probabilityToMakeAnObjection float64
+	AnnoyanceLevel               float64
 	CurrentSimulationProposition Proposition
 	objection                    Objection
 	pos                          *Position
@@ -185,6 +186,31 @@ func (a *Agent) Act(e EnvironnementForAgent) {
 	} else {
 		a.Path = nil
 	}
+}
+
+func (a *Agent) LeaveSimulation() {
+	//TODO: implement
+	fmt.Printf("Agent %s has left the simulation due to high annoyance level.\n", a.Id)
+}
+
+func (a *Agent) ProcessThatPropositionWasAccepted() {
+	a.AnnoyanceLevel += a.probabilityToMakeAnObjection
+	switch {
+	case a.AnnoyanceLevel < 0.25:
+		a.Mood = Happy
+		a.AnnoyanceLevel *= 0.5
+	case a.AnnoyanceLevel < 0.5:
+		a.Mood = Neutral
+		a.AnnoyanceLevel *= 0.75
+	case a.AnnoyanceLevel < 0.75:
+		a.Mood = Sad
+		a.AnnoyanceLevel *= 0.9
+	case a.AnnoyanceLevel >= 1:
+		a.LeaveSimulation()
+	default:
+		a.Mood = Angry
+	}
+
 }
 
 // GetObjectionChannel returns the objection channel for this agent

@@ -40,7 +40,7 @@ func CreateSimulation() *sim.Simulation {
 		simu.Environnement.AddBuilding(bld)
 	}
 
-	agents := CreateNAgents(simu, 20)
+	agents := CreateNAgents(simu, 200)
 
 	// Add agents to the simulation
 	for _, agt := range agents {
