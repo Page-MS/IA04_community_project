@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"math/rand"
-	"time"
 )
 
 // Represents the environment as perceived by an agent
@@ -48,7 +47,8 @@ type Agent struct {
 	Name        string
 	Traits      []Trait
 	Mood        Mood
-	stopCh      chan struct{}
+	stopCh      chan struct{}              // Channel to signal the agent loop to stop
+	ActCh       chan EnvironnementForAgent // Channel to signal that an action can be performed
 	objectionCh chan Objection
 
 	Path       []Position // chemin calculé
@@ -75,24 +75,23 @@ type Agent struct {
 
 // Start launches a goroutine running the percept->decide->act loop for the agent.
 // It returns immediately. Use Stop() to end the loop.
-func (a *Agent) Start(e EnvironnementForAgent) {
+func (a *Agent) Start() {
+	// already running
 	if a.stopCh != nil {
-		// already running
 		return
 	}
 	a.stopCh = make(chan struct{})
 	a.objectionCh = make(chan Objection, 1)
+	a.ActCh = make(chan EnvironnementForAgent, 1)
 	go func() {
-		ticker := time.NewTicker(500 * time.Millisecond)
-		defer ticker.Stop()
 		for {
 			select {
-			case <-a.stopCh:
-				return
-			case <-ticker.C:
+			case e := <-a.ActCh:
 				a.Percept(e)
 				a.Decide()
 				a.Act(e)
+			case <-a.stopCh:
+				return
 			}
 		}
 	}()
@@ -213,11 +212,6 @@ func (a *Agent) ProcessThatPropositionWasAccepted() {
 
 }
 
-// GetObjectionChannel returns the objection channel for this agent
-func (a *Agent) GetObjectionChannel() <-chan Objection {
-	return a.objectionCh
-}
-
 // Set the "GoingToWork" flag based on the current time in the clock
 // Weekends: stay home
 // Weekdays: morning -> work, evening -> home
@@ -240,11 +234,16 @@ func (a *Agent) UpdateDestination(clock *DayTimeClock) {
 func (a *Agent) GetId() AgentId {
 	return a.Id
 }
-func GetHomeBuilding(agent *Agent) *Building {
-	return agent.Home
+func (a *Agent) GetHomeBuilding() *Building {
+	return a.Home
 }
-func GetWorkBuilding(agent *Agent) *Building {
-	return agent.Work
+func (a *Agent) GetWorkBuilding() *Building {
+	return a.Work
+}
+
+// GetObjectionChannel returns the objection channel for this agent
+func (a *Agent) GetObjectionChannel() <-chan Objection {
+	return a.objectionCh
 }
 
 /** PRIVATE METHODS **/
@@ -393,23 +392,25 @@ func (a *Agent) MarshalJSON() ([]byte, error) {
 		agtCroises = append(agtCroises, agt.Id)
 	}
 	agentJSON := struct {
-		Id            AgentId    `json:"id"`
-		Name          string     `json:"name"`
-		Traits        []Trait    `json:"traits"`
-		Mood          Mood       `json:"mood"`
-		Profession    Profession `json:"profession"`
-		AgentsCroises []AgentId  `json:"agents_croises,omitempty"`
-		Home          *Building  `json:"home,omitempty"`
-		Work          *Building  `json:"work,omitempty"`
+		Id             AgentId    `json:"id"`
+		Name           string     `json:"name"`
+		Traits         []Trait    `json:"traits"`
+		Mood           Mood       `json:"mood"`
+		Profession     Profession `json:"profession"`
+		AgentsCroises  []AgentId  `json:"agents_croises,omitempty"`
+		Home           *Building  `json:"home,omitempty"`
+		Work           *Building  `json:"work,omitempty"`
+		AnnoyanceLevel float64    `json:"annoyance_level,omitempty"`
 	}{
-		Id:            a.Id,
-		Name:          a.Name,
-		Traits:        a.Traits,
-		Mood:          a.Mood,
-		Profession:    a.Profession,
-		AgentsCroises: agtCroises,
-		Home:          a.Home,
-		Work:          a.Work,
+		Id:             a.Id,
+		Name:           a.Name,
+		Traits:         a.Traits,
+		Mood:           a.Mood,
+		Profession:     a.Profession,
+		AgentsCroises:  agtCroises,
+		Home:           a.Home,
+		Work:           a.Work,
+		AnnoyanceLevel: a.AnnoyanceLevel,
 	}
 	return json.Marshal(agentJSON)
 }

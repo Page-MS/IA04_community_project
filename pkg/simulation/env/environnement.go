@@ -24,21 +24,12 @@ func NewEnvironnement(width, height int) *Environnement {
 	}
 }
 
+// Start the environment's internal processes (like the day time clock)
 func (e *Environnement) Start() {
 	go e.DayTimeClock.Start()
-	// Start all agents managed by the environment
-	e.StartAgents()
 }
 
 /** Agent management methods **/
-
-func (e *Environnement) StartAgents() {
-	for _, agent := range e.Agents {
-		envForAgent := e.envForAgentFactory(agent)
-		// start each agent's percept->decide->act loop, passing the environment
-		agent.Start(envForAgent)
-	}
-}
 
 // Add an agent to the environment
 func (e *Environnement) AddAgent(agent *com.Agent, pos com.Position) {
@@ -123,15 +114,6 @@ func (e *Environnement) Move(agent *com.Agent, pos com.Position) bool {
 	}
 	ok = e.Grid.MoveAgent(agent, currentPos, pos)
 	return ok
-}
-
-// Create an EnvironnementForAgent for a specific agent
-// This way, each agent gets its own view of the environment
-func (e *Environnement) envForAgentFactory(agent *com.Agent) com.EnvironnementForAgent {
-	return &EnvForAgent{
-		Env:   e,
-		Agent: agent,
-	}
 }
 
 /** JSON Marshalling **/

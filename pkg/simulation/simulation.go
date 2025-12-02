@@ -26,6 +26,7 @@ type Simulation struct {
 	State              State
 	Environnement      *env.Environnement
 	PropositionCounter int
+	step               int
 }
 
 func NewSimulation(width, height int) *Simulation {
@@ -40,10 +41,44 @@ func (s *Simulation) Start() {
 		return
 	}
 	s.Environnement.Start()
-
+	s.startAgents()
+	// s.StartPropositionHandling()
 	s.State = Running
-	fmt.Println("Simulation started with", len(s.Environnement.GetAllAgents()), "agents.")
+}
+
+// startAgents starts all agents in the environment and sets up their action loops.
+func (s *Simulation) startAgents() {
+	for _, agent := range s.Environnement.Agents {
+		agent.Start()
+	}
+
+	go s.handleAgentsLoop()
+}
+
+// Go routine that handles agent actions at regular intervals.
+// Increases the simulation step counter.
+func (s *Simulation) handleAgentsLoop() {
+	ticker := time.NewTicker(com.AgentActInterval)
+	defer ticker.Stop()
+
+	for range ticker.C {
+		if s.State != Running { // Handle pause/stop states
+			continue
+		}
+		for _, agent := range s.Environnement.Agents {
+			envForAgent := s.envForAgentFactory(agent)
+			agent.ActCh <- envForAgent
+		}
+		s.step++
+	}
+}
+
+func (s *Simulation) startPropositionHandling() {
 	s.PropositionCounter = 0
+	go s.HandlePropositionsLoop()
+}
+
+func (s *Simulation) HandlePropositionsLoop() {
 	for s.State == Running {
 		s.PropositionCounter++
 		// Create an envForAgent wrapper for proposition generation
@@ -140,14 +175,16 @@ func (s *Simulation) Stop() {
 
 // Pause pauses the simulation
 func (s *Simulation) Pause() {
-	// Implementation for pausing the simulation
 	s.State = Paused
+	s.Environnement.DayTimeClock.Pause()
+	fmt.Println("Simulation paused.")
 }
 
 // Resume resumes the simulation
 func (s *Simulation) Resume() {
 	s.State = Running
-	// Implementation for resuming the simulation
+	s.Environnement.DayTimeClock.Resume()
+	fmt.Println("Simulation resumed.")
 }
 
 // Step steps through the simulation
@@ -166,6 +203,15 @@ func (s *Simulation) GetSim() *Simulation {
 	}
 }
 
+// Create an EnvironnementForAgent for a specific agent
+// This way, each agent gets its own view of the environment
+func (s *Simulation) envForAgentFactory(agent *com.Agent) com.EnvironnementForAgent {
+	return &env.EnvForAgent{
+		Env:   s.Environnement,
+		Agent: agent,
+	}
+}
+
 // MarshalJSON marshals the simulation to JSON
 func (s *Simulation) MarshalJSON() ([]byte, error) {
 	env, err := json.Marshal(s.Environnement)
@@ -173,10 +219,14 @@ func (s *Simulation) MarshalJSON() ([]byte, error) {
 		return nil, err
 	}
 	return json.Marshal(struct {
+		State              State           `json:"state"`
 		Env                json.RawMessage `json:"env"`
 		PropositionCounter int             `json:"proposition_counter"`
+		Step               int             `json:"step"`
 	}{
+		State:              s.State,
 		Env:                env,
 		PropositionCounter: s.PropositionCounter,
+		Step:               s.step,
 	})
 }
