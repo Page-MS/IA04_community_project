@@ -18,12 +18,6 @@
         error = true;
     };
 
-    async function stopSim() {
-        await fetch("http://localhost:8080/stop", {
-            method: "POST",
-        });
-    }
-
     if (import.meta.hot) {
         import.meta.hot.accept();
         import.meta.hot.dispose(() => {
