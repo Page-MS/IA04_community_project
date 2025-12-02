@@ -14,9 +14,10 @@ const (
 )
 
 type DayTimeClock struct {
-	Hour int
-	Day  int
-	Tick time.Duration
+	Hour   int
+	Day    int
+	Tick   time.Duration
+	paused bool
 	sync.RWMutex
 }
 
@@ -32,6 +33,9 @@ func (c *DayTimeClock) Start() {
 	ticker := time.NewTicker(c.Tick)
 	defer ticker.Stop()
 	for range ticker.C {
+		if c.paused {
+			continue
+		}
 		c.Lock()
 		c.Hour++
 		if c.Hour >= 24 {
@@ -40,6 +44,17 @@ func (c *DayTimeClock) Start() {
 		}
 		c.Unlock()
 	}
+}
+
+func (c *DayTimeClock) Pause() {
+	c.Lock()
+	defer c.Unlock()
+	c.paused = true
+}
+func (c *DayTimeClock) Resume() {
+	c.Lock()
+	defer c.Unlock()
+	c.paused = false
 }
 
 func (c *DayTimeClock) DayName() string {
