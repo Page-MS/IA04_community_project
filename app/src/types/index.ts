@@ -7,6 +7,11 @@ export interface Agent {
     name: string;
     traits: string[];
     mood: string;
+    profession: string;
+    agents_croises?: string[];
+    home?: Building;
+    work?: Building;
+    annoyance_level?: number;
 }
 export interface Building {
     Type: string;
@@ -39,6 +44,8 @@ export interface Env {
 }
 
 export type Simu = {
-    env: Env
-    proposition_counter: number
+    env: Env;
+    state: "running" | "paused" | "stopped";
+    proposition_counter: number;
+    step: number;
 }

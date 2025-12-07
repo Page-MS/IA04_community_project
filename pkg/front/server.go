@@ -64,10 +64,25 @@ func (s *Server) sendSimuStateSSE(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func (s *Server) pauseSim(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Access-Control-Allow-Origin", "*")
+	simu := s.Bridge.simulation
+	simu.Pause()
+	w.Write([]byte("Simulation paused"))
+}
+
+func (s *Server) resumeSim(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Access-Control-Allow-Origin", "*")
+	simu := s.Bridge.simulation
+	simu.Resume()
+	w.Write([]byte("Simulation resumed"))
+}
+
 func (s *Server) stopSim(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	simu := s.Bridge.simulation
 	simu.Stop()
+	w.Write([]byte("Simulation stopped"))
 }
 
 func (s *Server) Start() {
@@ -75,6 +90,8 @@ func (s *Server) Start() {
 	hand.HandleFunc("/", s.index)
 	hand.HandleFunc("/simu-state", s.sendSimuStateSSE)
 	hand.HandleFunc("/stop", s.stopSim)
+	hand.HandleFunc("/pause", s.pauseSim)
+	hand.HandleFunc("/resume", s.resumeSim)
 
 	s.serv = &http.Server{
 		Addr:    s.port,
