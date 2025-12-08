@@ -42,7 +42,7 @@ func (s *Simulation) Start() {
 	}
 	s.Environnement.Start()
 	s.startAgents()
-	// s.StartPropositionHandling()
+	s.startPropositionHandling()
 	s.State = Running
 }
 
@@ -158,6 +158,7 @@ func (s *Simulation) HandlePropositionsLoop() {
 		if !accepted {
 			fmt.Printf("❌ Proposition %d ultimately rejected after %d iterations\n", current.Id, iter)
 		}
+		fmt.Printf("Agents similarity: %.2f\n", s.ComputeAgentsSimilarity())
 	}
 }
 
@@ -229,4 +230,41 @@ func (s *Simulation) MarshalJSON() ([]byte, error) {
 		PropositionCounter: s.PropositionCounter,
 		Step:               s.step,
 	})
+}
+
+func (s *Simulation) ComputeSimilarityBetweenAgents(agentA, agentB *com.Agent) float64 {
+	// Calculate similarity between two agents based on their traits
+	matchingTraits := 0
+	totalTraits := len(agentA.Traits)
+
+	for trait, valueA := range agentA.Traits {
+		if valueA == agentB.Traits[trait] {
+			matchingTraits++
+		}
+	}
+
+	if totalTraits == 0 {
+		return 0.0
+	}
+	return float64(matchingTraits) / float64(totalTraits)
+}
+
+func (s *Simulation) ComputeAgentsSimilarity() float64 {
+	// Calcultate the similarity of all all agents based on their traits
+	totalSimilarity := 0.0
+	agents := s.Environnement.GetAllAgents()
+	numComparisons := 0
+
+	for i := 0; i < len(agents); i++ {
+		for j := i + 1; j < len(agents); j++ {
+			similarity := s.ComputeSimilarityBetweenAgents(agents[i], agents[j])
+			totalSimilarity += similarity
+			numComparisons++
+		}
+	}
+
+	if numComparisons == 0 {
+		return 0.0
+	}
+	return totalSimilarity / float64(numComparisons)
 }
