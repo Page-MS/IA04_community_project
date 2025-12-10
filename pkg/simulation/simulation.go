@@ -237,9 +237,12 @@ func (s *Simulation) ComputeSimilarityBetweenAgents(agentA, agentB *com.Agent) f
 	matchingTraits := 0
 	totalTraits := len(agentA.Traits)
 
-	for trait, valueA := range agentA.Traits {
-		if valueA == agentB.Traits[trait] {
-			matchingTraits++
+	for _, valueA := range agentA.Traits {
+		for traitB := range agentB.Traits {
+			if valueA == agentB.Traits[traitB] {
+				matchingTraits++
+				break
+			}
 		}
 	}
 
