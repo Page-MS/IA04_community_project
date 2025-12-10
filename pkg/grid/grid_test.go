@@ -108,7 +108,7 @@ func TestMoveAgentBetweenCells(t *testing.T) {
 
 func TestAddBuildingToCell(t *testing.T) {
 	grid := NewGrid(4, 4)
-	building := &com.Building{Type: com.BuildingTypeSchool}
+	building := &com.Building{Type: com.SchoolBuild}
 
 	ok := grid.AddBuildingToCell(com.Position{X: 2, Y: 2}, building)
 	if !ok {
@@ -122,7 +122,7 @@ func TestAddBuildingToCell(t *testing.T) {
 
 func TestRemoveBuildingFromCell(t *testing.T) {
 	grid := NewGrid(4, 4)
-	building := &com.Building{Type: com.BuildingTypeSchool}
+	building := &com.Building{Type: com.SchoolBuild}
 
 	grid.AddBuildingToCell(com.Position{X: 2, Y: 2}, building)
 	ok := grid.RemoveBuildingFromCell(com.Position{X: 2, Y: 2})

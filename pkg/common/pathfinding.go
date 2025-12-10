@@ -4,7 +4,6 @@ import (
 	"container/heap"
 	"fmt"
 	"math"
-	"time"
 )
 
 // AStar calcul optimal
@@ -30,7 +29,7 @@ func AStar(start, goal Position, e EnvironnementForAgent, agentId AgentId) []Pos
 	for openSet.Len() > 0 {
 		iter++
 		if iter > maxIter {
-			debugLog("AStar: iteration limit reached")
+			fmt.Println("Limit reached")
 			return nil
 		}
 
@@ -70,18 +69,18 @@ func AStar(start, goal Position, e EnvironnementForAgent, agentId AgentId) []Pos
 
 // Node & PriorityQueue
 type Node struct {
-	pos    Position
-	gCost  float64
-	hCost  float64
-	fCost  float64
-	index  int
+	pos   Position
+	gCost float64
+	hCost float64
+	fCost float64
+	index int
 }
 
 type PriorityQueue []*Node
 
-func (pq PriorityQueue) Len() int           { return len(pq) }
-func (pq PriorityQueue) Less(i, j int) bool { return pq[i].fCost < pq[j].fCost }
-func (pq PriorityQueue) Swap(i, j int)      { pq[i], pq[j] = pq[j], pq[i]; pq[i].index = i; pq[j].index = j }
+func (pq PriorityQueue) Len() int            { return len(pq) }
+func (pq PriorityQueue) Less(i, j int) bool  { return pq[i].fCost < pq[j].fCost }
+func (pq PriorityQueue) Swap(i, j int)       { pq[i], pq[j] = pq[j], pq[i]; pq[i].index = i; pq[j].index = j }
 func (pq *PriorityQueue) Push(x interface{}) { *pq = append(*pq, x.(*Node)) }
 func (pq *PriorityQueue) Pop() interface{} {
 	old := *pq
@@ -91,9 +90,14 @@ func (pq *PriorityQueue) Pop() interface{} {
 }
 
 // Utilitaires
-func heuristic(a, b Position) float64    { return math.Abs(float64(a.X-b.X)) + math.Abs(float64(a.Y-b.Y)) }
-func distanceCost(a, b Position) float64 { if abs(a.X-b.X)+abs(a.Y-b.Y) == 2 { return math.Sqrt2 }; return 1 }
-func abs(x int) float64                 { return math.Abs(float64(x)) }
+func heuristic(a, b Position) float64 { return math.Abs(float64(a.X-b.X)) + math.Abs(float64(a.Y-b.Y)) }
+func distanceCost(a, b Position) float64 {
+	if abs(a.X-b.X)+abs(a.Y-b.Y) == 2 {
+		return math.Sqrt2
+	}
+	return 1
+}
+func abs(x int) float64 { return math.Abs(float64(x)) }
 
 var directions = []Position{{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}}
 
@@ -126,9 +130,4 @@ func isPositionFreeForAgent(e EnvironnementForAgent, pos Position, agentId Agent
 		}
 	}
 	return true
-}
-
-// Logging simple
-func debugLog(format string, a ...interface{}) {
-	fmt.Printf("[%s][A*] %s\n", time.Now().Format("15:04:05"), fmt.Sprintf(format, a...))
 }

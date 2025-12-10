@@ -6,37 +6,35 @@ import (
 	"encoding/json"
 )
 
-// Concrete implementation of the environment
 type Environnement struct {
-	Grid   *grid.Grid
-	Agents []*com.Agent
-	// Env keep track of contructed buildings, grid only have a reference to them
-	Buildings []*com.Building
-	Positions map[com.AgentId]com.Position
+	Grid         *grid.Grid
+	Agents       []*com.Agent
+	Buildings    []*com.Building // All buildings in the environment
+	DayTimeClock *com.DayTimeClock
 }
 
+func NewEnvironnement(width, height int) *Environnement {
+	g := grid.NewGrid(width, height)
+	c := com.NewDayTimeClock(com.HourInterval)
+	return &Environnement{
+		Grid:         &g,
+		DayTimeClock: c,
+		Agents:       []*com.Agent{},
+		Buildings:    []*com.Building{},
+	}
+}
+
+// Start the environment's internal processes (like the day time clock)
+func (e *Environnement) Start() {
+	go e.DayTimeClock.Start()
+}
+
+/** Agent management methods **/
+
 // Add an agent to the environment
-// TODO: check for duplicates
 func (e *Environnement) AddAgent(agent *com.Agent, pos com.Position) {
 	e.Agents = append(e.Agents, agent)
 	e.Grid.AddAgentToCell(pos, agent)
-}
-
-// Create an EnvironnementForAgent for a specific agent
-// This way, each agent gets its own view of the environment
-func (e *Environnement) envForAgentFactory(agent *com.Agent) com.EnvironnementForAgent {
-	return &envForAgent{
-		env:   e,
-		agent: agent,
-	}
-}
-
-func (e *Environnement) StartAgents() {
-	for _, agent := range e.Agents {
-		envForAgent := e.envForAgentFactory(agent)
-		// start each agent's percept->decide->act loop, passing the environment
-		agent.Start(envForAgent)
-	}
 }
 
 // Remove an agent from the environment
@@ -72,7 +70,39 @@ func (e *Environnement) GetAllAgents() []*com.Agent {
 	return e.Agents
 }
 
-func (e *Environnement) Do() {}
+// Indique tout les agents sur une case
+func (e *Environnement) GetAgentsAtPosition(pos com.Position) []*com.Agent {
+	cell, ok := e.Grid.GetCell(pos)
+	if ok {
+		return cell.GetAgentsOnCell()
+	}
+	return nil
+}
+func NoBuildingAtPos(env *Environnement, pos com.Position) bool {
+	cell, ok := env.Grid.GetCell(pos)
+	if !ok {
+		return false
+	}
+	return cell.GetBuilding() == nil
+}
+
+/** Building management methods **/
+
+// Will add a building to the environment and update the grid accordingly
+func (e *Environnement) AddBuilding(building *com.Building) {
+	e.Buildings = append(e.Buildings, building)
+	ok := e.Grid.AddBuildingToCell(building.Position, building)
+	if !ok {
+		for i, b := range e.Buildings {
+			if b == building {
+				e.Buildings = append(e.Buildings[:i], e.Buildings[i+1:]...)
+				break
+			}
+		}
+	}
+}
+
+/** Env for Agent methods **/
 
 // Function passed to the agents to move themselves in the environment
 // This functions will validates if the move is possible (no building for example)
@@ -85,15 +115,8 @@ func (e *Environnement) Move(agent *com.Agent, pos com.Position) bool {
 	ok = e.Grid.MoveAgent(agent, currentPos, pos)
 	return ok
 }
-func NewEnvironnement(width, height int) *Environnement {
-	g := grid.NewGrid(width, height)
-	return &Environnement{
-		Grid:      &g,
-		Agents:    []*com.Agent{},
-		Buildings: []*com.Building{},
-		Positions: make(map[com.AgentId]com.Position),
-	}
-}
+
+/** JSON Marshalling **/
 
 func (env *Environnement) MarshalJSON() ([]byte, error) {
 	grid, err := json.Marshal(&env.Grid)
@@ -108,34 +131,27 @@ func (env *Environnement) MarshalJSON() ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	positions, err := json.Marshal(env.Positions)
-	if err != nil {
-		return nil, err
-	}
 	return json.Marshal(struct {
-		Grid      json.RawMessage `json:"grid"`
-		Agents    json.RawMessage `json:"agents"`
-		Build     json.RawMessage `json:"buildings"`
-		Positions json.RawMessage `json:"positions"`
+		Grid    json.RawMessage `json:"grid"`
+		Agents  json.RawMessage `json:"agents"`
+		Build   json.RawMessage `json:"buildings"`
+		DayTime struct {
+			Phase string `json:"phase"`
+			Day   string `json:"day"`
+			Hour  int    `json:"hour"`
+		} `json:"day_time_clock"`
 	}{
-		Grid:      grid,
-		Agents:    agents,
-		Build:     build,
-		Positions: positions,
+		Grid:   grid,
+		Agents: agents,
+		Build:  build,
+		DayTime: struct {
+			Phase string `json:"phase"`
+			Day   string `json:"day"`
+			Hour  int    `json:"hour"`
+		}{
+			Phase: env.DayTimeClock.PhaseName(),
+			Day:   env.DayTimeClock.DayName(),
+			Hour:  env.DayTimeClock.GetCurrentHour(),
+		},
 	})
-}
-
-// Renvoie la position d'un agent par son ID
-func (e *Environnement) GetAgentPositionById(agentId com.AgentId) (com.Position, bool) {
-	pos, ok := e.Positions[agentId]
-	return pos, ok
-}
-
-// Indique tout les agents sur une case
-func (e *Environnement) GetAgentsAtPosition(pos com.Position) []*com.Agent {
-	cell, ok := e.Grid.GetCell(pos)
-	if ok {
-		return cell.GetAgentsOnCell()
-	}
-	return nil
 }

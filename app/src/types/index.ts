@@ -7,6 +7,11 @@ export interface Agent {
     name: string;
     traits: string[];
     mood: string;
+    profession: string;
+    agents_croises?: string[];
+    home?: Building;
+    work?: Building;
+    annoyance_level?: number;
 }
 export interface Building {
     Type: string;
@@ -24,8 +29,23 @@ export interface Cell {
     agents_on_cell?: Agent[]
     building?: Building
 }
-export type Simu = {
+
+export interface DayTimeClock {
+    day: string;
+    phase: string;
+    hour: number;
+}
+
+export interface Env {
     agents: Agent[],
     buildings: Building[],
-    grid: Grid
+    grid: Grid,
+    day_time_clock: DayTimeClock
+}
+
+export type Simu = {
+    env: Env;
+    state: "running" | "paused" | "stopped";
+    proposition_counter: number;
+    step: number;
 }

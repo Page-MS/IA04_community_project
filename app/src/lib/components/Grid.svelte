@@ -5,6 +5,8 @@
     import { Color } from "three";
     import { selectionStore } from "$lib/stores/Selection.svelte";
     import type { Simu } from "$types";
+    import Factory from "$lib/3D/Factory.svelte";
+    import School from "$lib/3D/School.svelte";
 
     interface Props {
         grid: Simu['grid']
@@ -31,13 +33,21 @@
         }
         return results
     })
-
 </script>
 <!-- Grid-->
-<InstancedMesh>
+<InstancedMesh count={cells.length}>
     <T.BoxGeometry args={[1, 0.5, 1]} />
     <T.MeshPhongMaterial color={'hotpink'} />
     {#each cells as instance}
+        {#if grid.cells[instance.z][instance.x].building?.Type === 'Factory'}
+            <T.Group position={[instance.x, 0.45, instance.z]}>
+                <Factory rotation={[0, Math.PI , 0]} scale={0.2} />
+            </T.Group>
+        {:else if grid.cells[instance.z][instance.x].building?.Type === 'School'}
+            <T.Group position={[instance.x, 0.25, instance.z - 0.1]}>
+                <School rotation={[0, -(Math.PI / 2), 0]} scale={0.2} />
+            </T.Group>
+        {/if}
         <Instance
             position.x={instance.x}
             position.y={instance.y.current}

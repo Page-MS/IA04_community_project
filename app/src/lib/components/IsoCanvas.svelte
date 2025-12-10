@@ -5,11 +5,9 @@
     import UI from "./UI/UI.svelte";
 
     type Props = {
-        grid: Simu['grid']
         simu: Simu
     }
     let {
-        grid,
         simu
     }: Props = $props();
 
@@ -17,7 +15,7 @@
 </script>
 
 <Canvas>
-    <Scene {simu} {grid}/>
+    <Scene {simu}/>
 </Canvas>
 
-<UI {grid} />
+<UI {simu} />

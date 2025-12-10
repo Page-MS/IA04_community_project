@@ -4,14 +4,20 @@
     import SelectedAgent from "./SelectedAgent.svelte";
     import Timeline from "./Timeline.svelte";
     import SelectedCell from "./SelectedCell.svelte";
-    import type { Simu } from "$types";
     import { fade } from "svelte/transition";
+    import DayTimeDisplay from "./DayTimeDisplay.svelte";
+
+    import type { Simu } from "$types";
 
     type Props = {
-        grid: Simu["grid"];
+        simu: Simu;
     };
-    let { grid }: Props = $props();
+    let { simu }: Props = $props();
+
+    let grid = $derived(simu.env.grid)
 </script>
+
+<DayTimeDisplay {simu} />
 
 {#if selectionStore.selected}
     <div
@@ -26,7 +32,8 @@
                 ]}
             />
         {:else if selectionStore.getSelectedCell()}
-            <SelectedCell cell={selectionStore.getSelectedCell()!} />
+            {@const cell = grid.cells[selectionStore.getSelectedCell()!.y][selectionStore.getSelectedCell()!.x]}
+            <SelectedCell cell={cell} />
         {/if}
         <button
             class={[
@@ -46,4 +53,4 @@
     </div>
 {/if}
 
-<Timeline />
+<Timeline {simu} />

@@ -11,7 +11,7 @@ export class AgentInstance {
 
     scale: Tween<number> = new Tween(1.0, { easing: linear, duration: 100 })
 
-    color: Color = $derived(new Color('black'));
+    color: Color = $derived(new Color('white'));
 
     pos = $derived({ x: this.x.current, y: this.y.current, z: this.z.current });
     agent: Agent;
@@ -22,7 +22,7 @@ export class AgentInstance {
         this.agent = agent;
 
         this.scale.set(1.0);
-        this.z.set(0.8);
+        this.z.set(0.5);
     }
 
     updatePos(x: number, y: number) {
