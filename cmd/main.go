@@ -40,7 +40,7 @@ func CreateSimulation() *sim.Simulation {
 		simu.Environnement.AddBuilding(bld)
 	}
 
-	agents := CreateNAgents(simu, 501, 0.1, 0.5, 0.3, 0.1)
+	agents := CreateNAgents(simu, 201, 0.1, 0.5, 0.3, 0.1)
 
 	// Add agents to the simulation
 	for _, agt := range agents {
@@ -76,6 +76,17 @@ func CreateInitialBuildings(simu *sim.Simulation) []*com.Building {
 
 	return buildings
 }
+func getRandomTraitSubsetForProfession() []com.Trait {
+	// We remove a trait from the total subset
+	var i int = rand.Intn(len(com.AllTraits))
+	traits := make([]com.Trait, 0, len(com.AllTraits)-1)
+	for idx, trait := range com.AllTraits {
+		if idx != i {
+			traits = append(traits, trait)
+		}
+	}
+	return traits
+}
 
 func CreateNAgents(simu *sim.Simulation, nbAgent int, proportionResident float32, proportionTeacher float32, proportionDoctor float32, proportionWorker float32) []*com.Agent {
 	agents := make([]*com.Agent, 0)
@@ -105,35 +116,41 @@ func CreateNAgents(simu *sim.Simulation, nbAgent int, proportionResident float32
 	}
 
 	// Create Residents
-	created := generateAgents(int(float32(nbAgent)*proportionResident), com.Resident, getRandomTraitSubset(), homes, factories)
+	// Remove a trait randomly for each job to increase corelation of opinions between same-job agents
+	residentTraits := getRandomTraitSubsetForProfession()
+	workerTraits := getRandomTraitSubsetForProfession()
+	teacherTraits := getRandomTraitSubsetForProfession()
+	doctorTraits := getRandomTraitSubsetForProfession()
+
+	created := generateAgents(int(float32(nbAgent)*proportionResident), com.Resident, getRandomTraitSubset(residentTraits), homes, factories)
 	agents = append(agents, created...)
 	fmt.Printf("Created %d %s agents\n", len(created), com.Resident)
 
 	// Create Teachers
-	created = generateAgents(int(float32(nbAgent)*proportionTeacher), com.Teacher, getRandomTraitSubset(), homes, schools)
+	created = generateAgents(int(float32(nbAgent)*proportionTeacher), com.Teacher, getRandomTraitSubset(teacherTraits), homes, schools)
 	agents = append(agents, created...)
 	fmt.Printf("Created %d %s agents\n", len(created), com.Teacher)
 
 	// Create Doctors
-	created = generateAgents(int(float32(nbAgent)*proportionDoctor), com.Doctor, getRandomTraitSubset(), homes, hospitals)
+	created = generateAgents(int(float32(nbAgent)*proportionDoctor), com.Doctor, getRandomTraitSubset(doctorTraits), homes, hospitals)
 	agents = append(agents, created...)
 	fmt.Printf("Created %d %s agents\n", len(created), com.Doctor)
 
 	// Create Workers
-	created = generateAgents(int(float32(nbAgent)*proportionWorker), com.Worker, getRandomTraitSubset(), homes, factories)
+	created = generateAgents(int(float32(nbAgent)*proportionWorker), com.Worker, getRandomTraitSubset(workerTraits), homes, factories)
 	agents = append(agents, created...)
 	fmt.Printf("Created %d %s agents\n", len(created), com.Worker)
 
 	return agents
 }
 
-func getRandomTraitSubset() []com.Trait {
+func getRandomTraitSubset(traitsForJob []com.Trait) []com.Trait {
 	// We remove a trait randomly for each job to increase corelation of opinions between same-job agents
-	numTraits := rand.Intn(len(com.AllTraits)) + 1 // At least one trait
-	perm := rand.Perm(len(com.AllTraits))
+	numTraits := rand.Intn(len(traitsForJob)) + 1 // At least one trait
+	perm := rand.Perm(len(traitsForJob))
 	traits := make([]com.Trait, 0, numTraits)
 	for i := range numTraits {
-		traits = append(traits, com.AllTraits[perm[i]])
+		traits = append(traits, traitsForJob[perm[i]])
 	}
 	return traits
 }
