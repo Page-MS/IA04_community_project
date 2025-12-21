@@ -4,6 +4,7 @@ import (
 	com "IA04/simulation/pkg/common"
 	"IA04/simulation/pkg/grid"
 	"encoding/json"
+	"time"
 )
 
 type Environnement struct {
@@ -13,8 +14,10 @@ type Environnement struct {
 	DayTimeClock *com.DayTimeClock
 }
 
-func NewEnvironnement(width, height int) *Environnement {
+func NewEnvironnement(width, height int, HourInterval time.Duration, AgentActInterval time.Duration) *Environnement {
 	g := grid.NewGrid(width, height)
+	com.SetHourInterval(HourInterval)
+	com.SetAgentActInterval(AgentActInterval)
 	c := com.NewDayTimeClock(com.HourInterval)
 	return &Environnement{
 		Grid:         &g,

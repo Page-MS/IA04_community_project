@@ -32,7 +32,7 @@ func main() {
 }
 
 func CreateSimulation() *sim.Simulation {
-	simu := sim.NewSimulation(15, 15)
+	simu := sim.NewSimulation(15, 15, 1000*time.Millisecond, 500*time.Millisecond)
 
 	buildings := CreateInitialBuildings(simu)
 	// Add buildings to the simulation
