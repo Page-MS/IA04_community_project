@@ -26,6 +26,7 @@ type Simulation struct {
 	State              State
 	Environnement      *env.Environnement
 	PropositionCounter int
+	AgentsCounter      int
 	step               int
 }
 
@@ -43,6 +44,7 @@ func (s *Simulation) Start() {
 	s.Environnement.Start()
 	s.startAgents()
 	s.startPropositionHandling()
+	s.AgentsCounter = s.Environnement.CountAgents()
 	s.State = Running
 }
 
@@ -81,6 +83,7 @@ func (s *Simulation) startPropositionHandling() {
 func (s *Simulation) HandlePropositionsLoop() {
 	for s.State == Running {
 		s.PropositionCounter++
+		s.AgentsCounter = s.Environnement.CountAgents()
 		// Create an envForAgent wrapper for proposition generation
 		envWrapper := &env.EnvForAgent{Env: s.Environnement}
 		// We send the proposition to all agents and if none of them object we add the building to the environment

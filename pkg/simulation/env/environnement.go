@@ -70,6 +70,10 @@ func (e *Environnement) GetAllAgents() []*com.Agent {
 	return e.Agents
 }
 
+func (e *Environnement) CountAgents() int {
+	return len(e.Agents)
+}
+
 // Indique tout les agents sur une case
 func (e *Environnement) GetAgentsAtPosition(pos com.Position) []*com.Agent {
 	cell, ok := e.Grid.GetCell(pos)
