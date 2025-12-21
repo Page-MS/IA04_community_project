@@ -40,7 +40,7 @@ func CreateSimulation() *sim.Simulation {
 		simu.Environnement.AddBuilding(bld)
 	}
 
-	agents := CreateNAgents(simu, 200)
+	agents := CreateNAgents(simu, 501, 0.1, 0.5, 0.3, 0.1)
 
 	// Add agents to the simulation
 	for _, agt := range agents {
@@ -77,8 +77,16 @@ func CreateInitialBuildings(simu *sim.Simulation) []*com.Building {
 	return buildings
 }
 
-func CreateNAgents(simu *sim.Simulation, nbAgent int) []*com.Agent {
+func CreateNAgents(simu *sim.Simulation, nbAgent int, proportionResident float32, proportionTeacher float32, proportionDoctor float32, proportionWorker float32) []*com.Agent {
 	agents := make([]*com.Agent, 0)
+	if proportionResident+proportionTeacher+proportionDoctor+proportionWorker != 1.0 {
+		fmt.Println("Error: proportions must sum to 1.0. Backing off to default proprortions")
+
+		proportionResident = 0.25
+		proportionTeacher = 0.25
+		proportionDoctor = 0.25
+		proportionWorker = 0.25
+	}
 
 	// Récupérer tous les bâtiments
 	var homes, factories, schools, hospitals []*com.Building
@@ -97,22 +105,22 @@ func CreateNAgents(simu *sim.Simulation, nbAgent int) []*com.Agent {
 	}
 
 	// Create Residents
-	created := generateAgents(nbAgent/4, com.Resident, getRandomTraitSubset(), homes, factories)
+	created := generateAgents(int(float32(nbAgent)*proportionResident), com.Resident, getRandomTraitSubset(), homes, factories)
 	agents = append(agents, created...)
 	fmt.Printf("Created %d %s agents\n", len(created), com.Resident)
 
 	// Create Teachers
-	created = generateAgents(nbAgent/4, com.Teacher, getRandomTraitSubset(), homes, schools)
+	created = generateAgents(int(float32(nbAgent)*proportionTeacher), com.Teacher, getRandomTraitSubset(), homes, schools)
 	agents = append(agents, created...)
 	fmt.Printf("Created %d %s agents\n", len(created), com.Teacher)
 
 	// Create Doctors
-	created = generateAgents(nbAgent/4, com.Doctor, getRandomTraitSubset(), homes, hospitals)
+	created = generateAgents(int(float32(nbAgent)*proportionDoctor), com.Doctor, getRandomTraitSubset(), homes, hospitals)
 	agents = append(agents, created...)
 	fmt.Printf("Created %d %s agents\n", len(created), com.Doctor)
 
 	// Create Workers
-	created = generateAgents(nbAgent/4, com.Worker, getRandomTraitSubset(), homes, factories)
+	created = generateAgents(int(float32(nbAgent)*proportionWorker), com.Worker, getRandomTraitSubset(), homes, factories)
 	agents = append(agents, created...)
 	fmt.Printf("Created %d %s agents\n", len(created), com.Worker)
 
