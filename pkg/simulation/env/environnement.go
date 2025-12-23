@@ -4,6 +4,7 @@ import (
 	com "IA04/simulation/pkg/common"
 	"IA04/simulation/pkg/grid"
 	"encoding/json"
+	"fmt"
 )
 
 type Environnement struct {
@@ -159,3 +160,100 @@ func (env *Environnement) MarshalJSON() ([]byte, error) {
 		},
 	})
 }
+
+func (e *Environnement) RemoveDeadAgents() {
+	alive := make([]*com.Agent, 0)
+
+	for _, a := range e.Agents {
+		if a.Alive {
+			alive = append(alive, a)
+		} else {
+			// retirer de la grille
+			if pos, ok := e.Grid.GetAgentPosition(a); ok {
+				e.Grid.RemoveAgentFromCell(pos, a)
+			}
+		}
+	}
+
+	e.Agents = alive
+}
+
+func (e *Environnement) CountAgentsForBuilding(b *com.Building) int {
+	count := 0
+	for _, a := range e.Agents {
+		if !a.Alive {
+			continue
+		}
+		if a.Home == b || a.Work == b {
+			count++
+		}
+	}
+	return count
+}
+
+func (e *Environnement) RemoveEmptyBuildings() {
+	remaining := make([]*com.Building, 0)
+
+	for _, b := range e.Buildings {
+		if e.CountAgentsForBuilding(b) > 0 || b.New {
+			remaining = append(remaining, b)
+		} else {
+			e.Grid.RemoveBuildingFromCell(b.Position)
+			fmt.Printf("🏚️ Building removed at %v\n", b.Position)
+		}
+	}
+
+	e.Buildings = remaining
+}
+
+// UpdateBuildingsForAgents parcourt tous les agents et leur attribue un Home et Work disponibles
+func (e *Environnement) UpdateBuildingsForAgents() {
+    for _, agent := range e.Agents {
+        if !agent.Alive {
+            continue
+        }
+
+        pos, ok := agent.GetCurrentPosition()
+        if !ok {
+            continue
+        }
+
+        // Home pour tous les agents de type Resident
+        if agent.Profession == com.Resident {
+            closestHome := e.FindClosestBuilding(agent, com.Resident, pos)
+            if closestHome != nil && closestHome.New {
+                agent.Home = closestHome
+                fmt.Printf("Agent %s assigned to %s at (%d, %d)\n", agent.Id, closestHome.Type, closestHome.Position.X, closestHome.Position.Y)
+            }
+        }else {
+            closestWork := e.FindClosestBuilding(agent, agent.Profession, pos)
+            if closestWork != nil && closestWork.New {
+                agent.Work = closestWork
+                fmt.Printf("Agent %s assigned to %s at (%d, %d)\n", agent.Id, closestWork.Type, closestWork.Position.X, closestWork.Position.Y)
+            }
+        }
+    }
+}
+
+
+func (e *Environnement) FindClosestBuilding(agent *com.Agent, bType com.Profession, agentPos com.Position) *com.Building {
+    var closest *com.Building
+    minDist := 1_000_000_000
+
+    for _, b := range e.Buildings {
+        if !b.MatchesProfession(bType) {
+            continue
+        }
+
+        dx := b.Position.X - agentPos.X
+        dy := b.Position.Y - agentPos.Y
+        dist := dx*dx + dy*dy
+
+        if dist < minDist {
+            minDist = dist
+            closest = b
+        }
+    }
+    return closest
+}
+

@@ -84,42 +84,42 @@ func (s *Simulation) HandlePropositionsLoop() {
 	for s.State == Running {
 		s.PropositionCounter++
 		s.AgentsCounter = s.Environnement.CountAgents()
-		// Create an envForAgent wrapper for proposition generation
+
+		// Création d'un wrapper pour les agents
 		envWrapper := &env.EnvForAgent{Env: s.Environnement}
-		// We send the proposition to all agents and if none of them object we add the building to the environment
-		// Initial proposition
+
+		// Proposition initiale
 		current := com.CreateRandomProposition(s.PropositionCounter, envWrapper)
-		// Try to resolve objections iteratively using the first objection received
-		maxIterations := 5
-		iter := 0
+
+		// Tentative de résolution des objections
+		const maxIterations = 5
+		var iter int
 		accepted := false
 
 		for iter = 0; iter < maxIterations; iter++ {
-			// Broadcast current proposition to all agents
 			agents := s.Environnement.GetAllAgents()
+
+			// Assignation de la proposition courante à chaque agent
 			for _, agent := range agents {
 				agent.CurrentSimulationProposition = current
 			}
 
-			// Drain any stale objections that might be in the channels from previous rounds
+			// Vider les anciennes objections
 			for _, agent := range agents {
 				select {
 				case <-agent.GetObjectionChannel():
-					// drop stale objection
 				default:
-					// channel empty, continue
 				}
 			}
 
-			// Give agents time to perceive/decide and send objections
+			// Attendre que les agents décident
 			time.Sleep(150 * time.Millisecond)
 
-			// Collect the first objection (if any)
+			// Récupérer la première objection
 			var firstObjection *com.Objection
 			for _, agent := range agents {
 				select {
 				case obj := <-agent.GetObjectionChannel():
-					// capture the first seen objection
 					tmp := obj
 					firstObjection = &tmp
 				default:
@@ -130,40 +130,58 @@ func (s *Simulation) HandlePropositionsLoop() {
 			}
 
 			if firstObjection == nil {
-				// no objections -> accept
 				fmt.Printf("✅ Proposition %d accepted - no objections (iter %d)\n", current.Id, iter)
 				com.LogProposition(current)
+
+				// Créer le building et l'ajouter
 				building := &com.Building{
 					Type:     current.BuildingType.Type,
 					Position: current.Coords,
+					New:      true,
 				}
-				s.Environnement.Buildings = append(s.Environnement.Buildings, building)
-				s.Environnement.Grid.AddBuildingToCell(current.Coords, building)
+				s.Environnement.AddBuilding(building)
+
+				// Mettre à jour les bâtiments pour tous les agents
+				s.Environnement.UpdateBuildingsForAgents()
+
+				building.New = false
+
 				accepted = true
 				for _, agent := range agents {
-					//We notify the agents that the proposition was accepted
 					agent.ProcessThatPropositionWasAccepted()
 				}
 				break
 			}
 
-			// We have an objection: take it as new proposition and repeat
-			fmt.Printf("→ Received objection from agent %s for proposition %d; using proposed alternative\n", firstObjection.AgentId, firstObjection.PropositionInitiale.Id)
-			// If the objection does not contain a new proposition, stop
+
+
+			// Objection reçue → utiliser l'alternative si elle existe
+			fmt.Printf("→ Received objection from agent %s for proposition %d; using proposed alternative\n",
+				firstObjection.AgentId, firstObjection.PropositionInitiale.Id)
+
 			if firstObjection.PropositionNouvelle == (com.Proposition{}) {
 				fmt.Printf("   - objection did not include alternative; stopping after %d iterations\n", iter+1)
 				break
 			}
-			// Set current proposition to alternative and continue loop
+
 			current = firstObjection.PropositionNouvelle
 		}
 
 		if !accepted {
 			fmt.Printf("❌ Proposition %d ultimately rejected after %d iterations\n", current.Id, iter)
 		}
+
 		fmt.Printf("Agents similarity: %.2f\n", s.ComputeAgentsSimilarity())
+
+		// Étape nettoyage : retirer les agents morts et les bâtiments vides
+		s.Environnement.RemoveDeadAgents()
+		s.Environnement.RemoveEmptyBuildings()
+
+		// Petite pause pour éviter un loop trop rapide
+		time.Sleep(50 * time.Millisecond)
 	}
 }
+
 
 // Stop stops all running agents.
 func (s *Simulation) Stop() {

@@ -38,6 +38,7 @@ func CreateRandomProposition(id int, env EnvironnementForAgent) Proposition {
 		BuildingType: Building{
 			Type:     selectedType,
 			Position: Position{X: x, Y: y},
+			New:      true,
 		},
 		Kind:   PropositionKindBuild,
 		Coords: Position{X: x, Y: y},
