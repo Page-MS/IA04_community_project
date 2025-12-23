@@ -40,7 +40,7 @@ func CreateSimulation() *sim.Simulation {
 		simu.Environnement.AddBuilding(bld)
 	}
 
-	agents := CreateNAgents(simu, 201, 0.1, 0.5, 0.3, 0.1)
+	agents := CreateNAgents(simu, 201, 0.1, 0.5, 0.3, 0.1, 3, 2, 2, 1, 15)
 
 	// Add agents to the simulation
 	for _, agt := range agents {
@@ -88,7 +88,7 @@ func getRandomTraitSubsetForProfession() []com.Trait {
 	return traits
 }
 
-func CreateNAgents(simu *sim.Simulation, nbAgent int, proportionResident float32, proportionTeacher float32, proportionDoctor float32, proportionWorker float32) []*com.Agent {
+func CreateNAgents(simu *sim.Simulation, nbAgent int, proportionResident float32, proportionTeacher float32, proportionDoctor float32, proportionWorker float32, coeffEnvironmentalist int, coeffParent int, coeffIll int, coeffAntisocial int, coeffIndividualiste int) []*com.Agent {
 	agents := make([]*com.Agent, 0)
 	if proportionResident+proportionTeacher+proportionDoctor+proportionWorker != 1.0 {
 		fmt.Println("Error: proportions must sum to 1.0. Backing off to default proprortions")
@@ -122,35 +122,69 @@ func CreateNAgents(simu *sim.Simulation, nbAgent int, proportionResident float32
 	teacherTraits := getRandomTraitSubsetForProfession()
 	doctorTraits := getRandomTraitSubsetForProfession()
 
-	created := generateAgents(int(float32(nbAgent)*proportionResident), com.Resident, getRandomTraitSubset(residentTraits), homes, factories)
+	created := generateAgents(int(float32(nbAgent)*proportionResident), com.Resident, getRandomTraitSubset(residentTraits, coeffEnvironmentalist, coeffParent, coeffIll, coeffAntisocial, coeffIndividualiste), homes, factories)
 	agents = append(agents, created...)
 	fmt.Printf("Created %d %s agents\n", len(created), com.Resident)
 
 	// Create Teachers
-	created = generateAgents(int(float32(nbAgent)*proportionTeacher), com.Teacher, getRandomTraitSubset(teacherTraits), homes, schools)
+	created = generateAgents(int(float32(nbAgent)*proportionTeacher), com.Teacher, getRandomTraitSubset(teacherTraits, coeffEnvironmentalist, coeffParent, coeffIll, coeffAntisocial, coeffIndividualiste), homes, schools)
 	agents = append(agents, created...)
 	fmt.Printf("Created %d %s agents\n", len(created), com.Teacher)
 
 	// Create Doctors
-	created = generateAgents(int(float32(nbAgent)*proportionDoctor), com.Doctor, getRandomTraitSubset(doctorTraits), homes, hospitals)
+	created = generateAgents(int(float32(nbAgent)*proportionDoctor), com.Doctor, getRandomTraitSubset(doctorTraits, coeffEnvironmentalist, coeffParent, coeffIll, coeffAntisocial, coeffIndividualiste), homes, hospitals)
 	agents = append(agents, created...)
 	fmt.Printf("Created %d %s agents\n", len(created), com.Doctor)
 
 	// Create Workers
-	created = generateAgents(int(float32(nbAgent)*proportionWorker), com.Worker, getRandomTraitSubset(workerTraits), homes, factories)
+	created = generateAgents(int(float32(nbAgent)*proportionWorker), com.Worker, getRandomTraitSubset(workerTraits, coeffEnvironmentalist, coeffParent, coeffIll, coeffAntisocial, coeffIndividualiste), homes, factories)
 	agents = append(agents, created...)
 	fmt.Printf("Created %d %s agents\n", len(created), com.Worker)
 
 	return agents
 }
 
-func getRandomTraitSubset(traitsForJob []com.Trait) []com.Trait {
+func getRandomTraitSubset(traitsForJob []com.Trait, coeffEnvironmentalist int, coeffParent int, coeffIll int, coeffAntisocial int, coeffIndividualiste int) []com.Trait {
 	// We remove a trait randomly for each job to increase corelation of opinions between same-job agents
 	numTraits := rand.Intn(len(traitsForJob)) + 1 // At least one trait
-	perm := rand.Perm(len(traitsForJob))
+	// We add the trait multiple times according to its coefficient
+	expandedTraits := []com.Trait{}
+	for _, trait := range traitsForJob {
+		var coeff int
+		switch trait {
+		case com.Environmentalist:
+			coeff = coeffEnvironmentalist
+		case com.Parent:
+			coeff = coeffParent
+		case com.Ill:
+			coeff = coeffIll
+		case com.Antisocial:
+			coeff = coeffAntisocial
+		case com.Individualiste:
+			coeff = coeffIndividualiste
+		default:
+			coeff = 1
+		}
+		for i := 0; i < coeff; i++ {
+			expandedTraits = append(expandedTraits, trait)
+		}
+	}
+	perm := rand.Perm(len(expandedTraits))
 	traits := make([]com.Trait, 0, numTraits)
 	for i := range numTraits {
-		traits = append(traits, traitsForJob[perm[i]])
+		// If the trait is not already present in the list, we add it
+		// Else we add the i+1 trait
+		alreadyPresent := false
+		for alreadyPresent == false && i < len(traits) {
+			for _, t := range traits {
+				if t == expandedTraits[perm[i]] {
+					alreadyPresent = true
+					break
+				}
+			}
+			i += 1
+		}
+		traits = append(traits, expandedTraits[perm[i]])
 	}
 	return traits
 }
