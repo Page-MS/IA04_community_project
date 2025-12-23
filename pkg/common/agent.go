@@ -73,6 +73,8 @@ type Agent struct {
 
 	GoingToWork bool
 	Alive      bool
+
+	LastBuildingChangeDay int
 }
 
 /** PUBLIC METHODS **/

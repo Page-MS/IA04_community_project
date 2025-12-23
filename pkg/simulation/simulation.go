@@ -82,14 +82,26 @@ func (s *Simulation) startPropositionHandling() {
 
 func (s *Simulation) HandlePropositionsLoop() {
 	for s.State == Running {
+		// Skip proposition creation if it's night
+		currentHour := s.Environnement.DayTimeClock.GetCurrentHour()
+		if currentHour < 6 || currentHour >= 18 {
+			time.Sleep(50 * time.Millisecond) // small wait before checking again
+			continue
+		}
+
 		s.PropositionCounter++
 		s.AgentsCounter = s.Environnement.CountAgents()
 
-		// Création d'un wrapper pour les agents
+		// Environment wrapper for agents
 		envWrapper := &env.EnvForAgent{Env: s.Environnement}
 
-		// Proposition initiale
-		current := com.CreateRandomProposition(s.PropositionCounter, envWrapper)
+		// Create a new random proposition (it's daytime)
+		current := com.CreateRandomProposition(s.PropositionCounter, envWrapper, s.Environnement.DayTimeClock)
+		if current == nil {
+			// Should not happen, but safety check
+			time.Sleep(50 * time.Millisecond)
+			continue
+		}
 
 		// Tentative de résolution des objections
 		const maxIterations = 5
@@ -99,12 +111,12 @@ func (s *Simulation) HandlePropositionsLoop() {
 		for iter = 0; iter < maxIterations; iter++ {
 			agents := s.Environnement.GetAllAgents()
 
-			// Assignation de la proposition courante à chaque agent
+			// Assign the current proposition to each agent
 			for _, agent := range agents {
-				agent.CurrentSimulationProposition = current
+				agent.CurrentSimulationProposition = *current
 			}
 
-			// Vider les anciennes objections
+			// Clear old objections
 			for _, agent := range agents {
 				select {
 				case <-agent.GetObjectionChannel():
@@ -112,10 +124,10 @@ func (s *Simulation) HandlePropositionsLoop() {
 				}
 			}
 
-			// Attendre que les agents décident
+			// Wait for agents to decide
 			time.Sleep(150 * time.Millisecond)
 
-			// Récupérer la première objection
+			// Get the first objection
 			var firstObjection *com.Objection
 			for _, agent := range agents {
 				select {
@@ -131,9 +143,9 @@ func (s *Simulation) HandlePropositionsLoop() {
 
 			if firstObjection == nil {
 				fmt.Printf("✅ Proposition %d accepted - no objections (iter %d)\n", current.Id, iter)
-				com.LogProposition(current)
+				com.LogProposition(*current)
 
-				// Créer le building et l'ajouter
+				// Add the new building
 				building := &com.Building{
 					Type:     current.BuildingType.Type,
 					Position: current.Coords,
@@ -141,8 +153,10 @@ func (s *Simulation) HandlePropositionsLoop() {
 				}
 				s.Environnement.AddBuilding(building)
 
-				// Mettre à jour les bâtiments pour tous les agents
-				s.Environnement.UpdateBuildingsForAgents()
+				// Update buildings for all agents
+				currentDay := s.Environnement.DayTimeClock.GetCurrentDay() // assume this returns an int day
+				s.Environnement.UpdateBuildingsForAgents(currentDay)
+
 
 				building.New = false
 
@@ -153,9 +167,7 @@ func (s *Simulation) HandlePropositionsLoop() {
 				break
 			}
 
-
-
-			// Objection reçue → utiliser l'alternative si elle existe
+			// Objection received → use the alternative if exists
 			fmt.Printf("→ Received objection from agent %s for proposition %d; using proposed alternative\n",
 				firstObjection.AgentId, firstObjection.PropositionInitiale.Id)
 
@@ -164,7 +176,7 @@ func (s *Simulation) HandlePropositionsLoop() {
 				break
 			}
 
-			current = firstObjection.PropositionNouvelle
+			current = &firstObjection.PropositionNouvelle
 		}
 
 		if !accepted {
@@ -173,11 +185,11 @@ func (s *Simulation) HandlePropositionsLoop() {
 
 		fmt.Printf("Agents similarity: %.2f\n", s.ComputeAgentsSimilarity())
 
-		// Étape nettoyage : retirer les agents morts et les bâtiments vides
+		// Cleanup: remove dead agents and empty buildings
 		s.Environnement.RemoveDeadAgents()
 		s.Environnement.RemoveEmptyBuildings()
 
-		// Petite pause pour éviter un loop trop rapide
+		// Small pause to avoid a too-fast loop
 		time.Sleep(50 * time.Millisecond)
 	}
 }
