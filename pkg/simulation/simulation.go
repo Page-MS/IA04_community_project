@@ -154,7 +154,7 @@ func (s *Simulation) HandlePropositionsLoop() {
 				s.Environnement.AddBuilding(building)
 
 				// Update buildings for all agents
-				currentDay := s.Environnement.DayTimeClock.GetCurrentDay() // assume this returns an int day
+				currentDay := s.Environnement.DayTimeClock.GetCurrentDay() 
 				s.Environnement.UpdateBuildingsForAgents(currentDay)
 
 
