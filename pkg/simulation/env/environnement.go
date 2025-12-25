@@ -214,7 +214,7 @@ func (e *Environnement) UpdateBuildingsForAgents(currentDay int) {
         }
 
         // Skip if the agent is still within the cooldown period = 4 days
-        if currentDay - agent.LastBuildingChangeDay < 4 {
+        if currentDay - agent.LastBuildingChangeDay < 1 {
             continue
         }
 
@@ -230,6 +230,7 @@ func (e *Environnement) UpdateBuildingsForAgents(currentDay int) {
             newBuilding = e.FindClosestBuildingByType(pos, com.HomeBuild)
             if newBuilding != nil && newBuilding != agent.Home {
                 agent.Home = newBuilding
+				agent.Work = newBuilding // Resident also works from home or doesn't have a workplace
                 agent.LastBuildingChangeDay = currentDay
             }
         case com.Teacher:

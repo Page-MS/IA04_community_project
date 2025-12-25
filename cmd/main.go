@@ -44,7 +44,15 @@ func CreateSimulation() *sim.Simulation {
 
 	// Add agents to the simulation
 	for _, agt := range agents {
-		simu.Environnement.AddAgent(agt, com.Position{X: 0, Y: 0})
+		var startPos com.Position
+		if agt.Profession == com.Resident && agt.Home != nil {
+			startPos = agt.Home.Position
+		} else if agt.Work != nil {
+			startPos = agt.Work.Position
+		} else {
+			startPos = com.Position{X: 0, Y: 0} // fallback
+		}
+		simu.Environnement.AddAgent(agt, startPos)
 	}
 
 	return simu
@@ -97,7 +105,7 @@ func CreateNAgents(simu *sim.Simulation, nbAgent int) []*com.Agent {
 	}
 
 	// Create Residents
-	created := generateAgents(nbAgent/4, com.Resident, getRandomTraitSubset(), homes, factories)
+	created := generateAgents(nbAgent/4, com.Resident, getRandomTraitSubset(), homes, homes)
 	agents = append(agents, created...)
 	fmt.Printf("Created %d %s agents\n", len(created), com.Resident)
 
@@ -132,6 +140,18 @@ func getRandomTraitSubset() []com.Trait {
 
 func generateAgents(n int, profession com.Profession, traits []com.Trait, homes, work []*com.Building) []*com.Agent {
 	agents := make([]*com.Agent, 0, n)
+	
+	// Check there is at least one home
+	if len(homes) == 0 {
+		fmt.Printf("⚠️ No homes available for %s agents\n", profession)
+		return agents
+	}
+
+	// Check there is at least one work building (except for Residents where Work = Home)
+	if profession != com.Resident && len(work) == 0 {
+		fmt.Printf("⚠️ No work buildings available for %s agents\n", profession)
+		return agents
+	}
 	for i := range n {
 	baseStart := 8
 	baseEnd := 17

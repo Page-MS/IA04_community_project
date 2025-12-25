@@ -153,20 +153,26 @@ func (a *Agent) Decide() {
 
 // Agent comportement
 func (a *Agent) Act(e EnvironnementForAgent) {
-	var destination Position
-
 	if !a.Alive {
 		return
 	}
 
-	// Utiliser le flag GoingToWork (mis à jour dans Decide)
+	if e == nil {
+		fmt.Printf("Agent %s : environnement nil, action annulée\n", a.Id)
+		return
+	}
+
+	// Déterminer la destination
+	var destination Position
 	if a.GoingToWork {
 		if a.Work == nil {
+			fmt.Printf("Agent %s : Work nil, action annulée\n", a.Id)
 			return
 		}
 		destination = a.Work.Position
 	} else {
 		if a.Home == nil {
+			fmt.Printf("Agent %s : Home nil, action annulée\n", a.Id)
 			return
 		}
 		destination = a.Home.Position
@@ -174,20 +180,21 @@ func (a *Agent) Act(e EnvironnementForAgent) {
 
 	currentPos, ok := e.GetPositionOf(a.Id)
 	if !ok {
+		fmt.Printf("Agent %s : position inconnue dans l'environnement, action annulée\n", a.Id)
 		return
 	}
 
-	// Si déjà à destination → effacer le chemin
+	// Déjà à destination
 	if currentPos == destination {
 		a.Path = nil
 		return
 	}
 
-	// Si chemin vide ou terminé → recalcul
+	// Recalculer le chemin si nécessaire
 	if len(a.Path) == 0 || a.PathIndex >= len(a.Path) {
 		a.Path = AStar(currentPos, destination, e, a.Id)
 		a.PathIndex = 0
-		if a.Path == nil {
+		if a.Path == nil || len(a.Path) == 0 {
 			return
 		}
 	}
@@ -200,6 +207,7 @@ func (a *Agent) Act(e EnvironnementForAgent) {
 		a.Path = nil
 	}
 }
+
 
 func (a *Agent) LeaveSimulation() {
 	if !a.Alive {

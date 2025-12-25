@@ -9,8 +9,8 @@ import (
 type Cell struct {
 	x            int
 	y            int
-	Building     *common.Building // Current building on the cell, nil if none
-	AgentsOnCell []*common.Agent  // Agents currently on the cell, empty if none
+	Building     *common.Building
+	AgentsOnCell []*common.Agent
 }
 
 func newCell(x, y int) Cell {
@@ -21,8 +21,6 @@ func newCell(x, y int) Cell {
 		AgentsOnCell: []*common.Agent{},
 	}
 }
-
-// ** Getters (PUBLIC) ** //
 
 func (c *Cell) GetX() int {
 	return c.x
@@ -36,8 +34,6 @@ func (c *Cell) GetBuilding() *common.Building {
 func (c *Cell) GetAgentsOnCell() []*common.Agent {
 	return c.AgentsOnCell
 }
-
-// ** Setters / Modifiers (PRIVATE) ** //
 
 func (c *Cell) setBuilding(building *common.Building) {
 	c.Building = building
@@ -54,9 +50,6 @@ func (c *Cell) removeAgent(agent *common.Agent) {
 	}
 }
 
-// ** Stringer and JSON Marshalling ** //
-
-// @deprecated
 func (c *Cell) String() string {
 	content := ""
 	if c.Building != nil {
@@ -71,6 +64,7 @@ func (c *Cell) String() string {
 	}
 	return content
 }
+
 func (c *Cell) MarshalJSON() ([]byte, error) {
 	cellJSON := struct {
 		X            int              `json:"x"`
@@ -83,9 +77,5 @@ func (c *Cell) MarshalJSON() ([]byte, error) {
 		Building:     c.Building,
 		AgentsOnCell: c.AgentsOnCell,
 	}
-	jsonBytes, err := json.Marshal(cellJSON)
-	if err != nil {
-		return nil, err
-	}
-	return jsonBytes, nil
+	return json.Marshal(cellJSON)
 }

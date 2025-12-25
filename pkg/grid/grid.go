@@ -34,6 +34,8 @@ func (g *Grid) GetCell(pos com.Position) (cell Cell, ok bool) {
 	if !g.validateCoordinates(pos) {
 		return Cell{}, false
 	}
+	g.RLock()
+	defer g.RUnlock()
 	return g.cells[pos.Y][pos.X], true
 }
 
@@ -42,22 +44,24 @@ func (g *Grid) AddAgentToCell(pos com.Position, agent *com.Agent) (ok bool) {
 	if !g.validateCoordinates(pos) {
 		return false
 	}
-	// Don't lock the mutex here, as the caller should have locked it
+	g.Lock()
+	defer g.Unlock()
 	g.cells[pos.Y][pos.X].addAgent(agent)
 	g.agtPos[agent] = pos
 	return true
 }
 
-// TODO: handle agent not found
 func (g *Grid) RemoveAgentFromCell(pos com.Position, agent *com.Agent) (ok bool) {
 	if !g.validateCoordinates(pos) {
 		return false
 	}
-	// Don't lock the mutex here, as the caller should have locked it
+	g.Lock()
+	defer g.Unlock()
 	g.cells[pos.Y][pos.X].removeAgent(agent)
 	delete(g.agtPos, agent)
 	return true
 }
+
 
 func (g *Grid) AddBuildingToCell(pos com.Position, building *com.Building) (ok bool) {
 	if !g.validateCoordinates(pos) {
@@ -65,7 +69,6 @@ func (g *Grid) AddBuildingToCell(pos com.Position, building *com.Building) (ok b
 	}
 	g.Lock()
 	defer g.Unlock()
-	// TODO: check if cell already has a building at this position
 	g.cells[pos.Y][pos.X].setBuilding(building)
 	return true
 }
@@ -86,22 +89,29 @@ func (g *Grid) MoveAgent(agent *com.Agent, from, to com.Position) (ok bool) {
 	if !g.validateCoordinates(from) || !g.validateCoordinates(to) {
 		return false
 	}
+
 	g.Lock()
 	defer g.Unlock()
-	ok = g.RemoveAgentFromCell(from, agent)
-	ok = ok && g.AddAgentToCell(to, agent)
-	return
+
+	g.cells[from.Y][from.X].removeAgent(agent)
+	g.cells[to.Y][to.X].addAgent(agent)
+	g.agtPos[agent] = to
+
+	return true
 }
 
+
 func (g *Grid) GetAgentPosition(agent *com.Agent) (pos com.Position, ok bool) {
-	g.Lock()
-	defer g.Unlock()
+	g.RLock()
+	defer g.RUnlock()
 	pos, exists := g.agtPos[agent]
 	return pos, exists
 }
 
 // Placeholder String method for Grid for visualization
 func (g *Grid) String() string {
+	g.RLock()
+	defer g.RUnlock()
 	result := ""
 	for y := 0; y < g.height; y++ {
 		for x := 0; x < g.width; x++ {
@@ -114,8 +124,8 @@ func (g *Grid) String() string {
 }
 
 func (g *Grid) MarshalJSON() ([]byte, error) {
-	g.Lock()
-	defer g.Unlock()
+	g.RLock()
+	defer g.RUnlock()
 	gridJSON := struct {
 		Width  int                          `json:"width"`
 		Height int                          `json:"height"`
@@ -130,18 +140,14 @@ func (g *Grid) MarshalJSON() ([]byte, error) {
 	for agent, pos := range g.agtPos {
 		gridJSON.Agts[agent.GetId()] = pos
 	}
-	jsonBytes, err := json.Marshal(gridJSON)
-	if err != nil {
-		return nil, err
-	}
-	return jsonBytes, nil
+	return json.Marshal(gridJSON)
 }
 
 func NewGrid(width, height int) Grid {
 	cells := make([][]Cell, height)
-	for y := range height {
+	for y := 0; y < height; y++ {
 		cells[y] = make([]Cell, width)
-		for x := range width {
+		for x := 0; x < width; x++ {
 			cells[y][x] = newCell(x, y)
 		}
 	}

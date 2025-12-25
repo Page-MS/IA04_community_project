@@ -8,8 +8,17 @@ import (
 
 // AStar calcul optimal
 func AStar(start, goal Position, e EnvironnementForAgent, agentId AgentId) []Position {
+	if e == nil {
+		fmt.Println("AStar: EnvironnementForAgent est nil")
+		return nil
+	}
+
 	width := e.GetWidth()
 	height := e.GetHeight()
+	if width <= 0 || height <= 0 {
+		fmt.Println("AStar: dimensions invalides de la grille")
+		return nil
+	}
 
 	openSet := &PriorityQueue{}
 	heap.Init(openSet)
@@ -29,7 +38,7 @@ func AStar(start, goal Position, e EnvironnementForAgent, agentId AgentId) []Pos
 	for openSet.Len() > 0 {
 		iter++
 		if iter > maxIter {
-			fmt.Println("Limit reached")
+			fmt.Println("AStar: limite d'itérations atteinte")
 			return nil
 		}
 
@@ -49,6 +58,7 @@ func AStar(start, goal Position, e EnvironnementForAgent, agentId AgentId) []Pos
 			if neighbor.X < 0 || neighbor.Y < 0 || neighbor.X >= width || neighbor.Y >= height {
 				continue
 			}
+
 			if neighbor != goal && !isPositionFreeForAgent(e, neighbor, agentId) {
 				continue
 			}
