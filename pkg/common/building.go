@@ -15,6 +15,7 @@ type Stat string
 type Building struct {
 	Type     BuildingType
 	Position Position
+	New      bool // Indicates if the building is newly constructed
 }
 
 // Building stats
@@ -63,4 +64,15 @@ func (b *Building) GetPosition() Position {
 
 func (b *Building) SetPosition(pos Position) {
 	b.Position = pos
+}
+
+func (b *Building) MatchesProfession(p Profession) bool {
+	switch p {
+	case Resident:
+		return b.Type == HomeBuild
+	case Teacher, Doctor, Worker:
+		return b.Type == SchoolBuild || b.Type == HospitalBuild || b.Type == FactoryBuild
+	default:
+		return false
+	}
 }

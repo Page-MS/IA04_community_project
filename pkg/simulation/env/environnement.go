@@ -5,6 +5,7 @@ import (
 	"IA04/simulation/pkg/grid"
 	"encoding/json"
 	"time"
+	"fmt"
 )
 
 type Environnement struct {
@@ -162,3 +163,119 @@ func (env *Environnement) MarshalJSON() ([]byte, error) {
 		},
 	})
 }
+
+func (e *Environnement) RemoveDeadAgents() {
+	alive := make([]*com.Agent, 0)
+
+	for _, a := range e.Agents {
+		if a.Alive {
+			alive = append(alive, a)
+		} else {
+			// retirer de la grille
+			if pos, ok := e.Grid.GetAgentPosition(a); ok {
+				e.Grid.RemoveAgentFromCell(pos, a)
+			}
+		}
+	}
+
+	e.Agents = alive
+}
+
+func (e *Environnement) CountAgentsForBuilding(b *com.Building) int {
+	count := 0
+	for _, a := range e.Agents {
+		if !a.Alive {
+			continue
+		}
+		if a.Home == b || a.Work == b {
+			count++
+		}
+	}
+	return count
+}
+
+func (e *Environnement) RemoveEmptyBuildings() {
+	remaining := make([]*com.Building, 0)
+
+	for _, b := range e.Buildings {
+		if e.CountAgentsForBuilding(b) > 0 || b.New {
+			remaining = append(remaining, b)
+		} else {
+			e.Grid.RemoveBuildingFromCell(b.Position)
+			fmt.Printf("🏚️ Building removed at %v\n", b.Position)
+		}
+	}
+
+	e.Buildings = remaining
+}
+
+// UpdateBuildingsForAgents parcourt tous les agents et leur attribue un Home et Work disponibles
+func (e *Environnement) UpdateBuildingsForAgents(currentDay int) {
+    for _, agent := range e.Agents {
+        if !agent.Alive {
+            continue
+        }
+
+        // Skip if the agent is still within the cooldown period = 3 days
+        if currentDay - agent.LastBuildingChangeDay < 3 {
+            continue
+        }
+
+        pos, ok := agent.GetCurrentPosition()
+        if !ok {
+            continue
+        }
+
+        var newBuilding *com.Building
+
+        switch agent.Profession {
+        case com.Resident:
+            newBuilding = e.FindClosestBuildingByType(pos, com.HomeBuild)
+            if newBuilding != nil && newBuilding != agent.Home {
+                agent.Home = newBuilding
+                agent.LastBuildingChangeDay = currentDay
+            }
+        case com.Teacher:
+            newBuilding = e.FindClosestBuildingByType(pos, com.SchoolBuild)
+            if newBuilding != nil && newBuilding != agent.Work {
+                agent.Work = newBuilding
+                agent.LastBuildingChangeDay = currentDay
+            }
+        case com.Doctor:
+            newBuilding = e.FindClosestBuildingByType(pos, com.HospitalBuild)
+            if newBuilding != nil && newBuilding != agent.Work {
+                agent.Work = newBuilding
+                agent.LastBuildingChangeDay = currentDay
+            }
+        case com.Worker:
+            newBuilding = e.FindClosestBuildingByType(pos, com.FactoryBuild)
+            if newBuilding != nil && newBuilding != agent.Work {
+                agent.Work = newBuilding
+                agent.LastBuildingChangeDay = currentDay
+            }
+        }
+    }
+}
+
+
+// Find the closest building of a specific building type
+func (e *Environnement) FindClosestBuildingByType(agentPos com.Position, bType com.BuildingType) *com.Building {
+	var closest *com.Building
+	minDist := 1_000_000_000
+
+	for _, b := range e.Buildings {
+		if b.Type != bType {
+			continue
+		}
+		dx := b.Position.X - agentPos.X
+		dy := b.Position.Y - agentPos.Y
+		dist := dx*dx + dy*dy
+		if dist < minDist {
+			minDist = dist
+			closest = b
+		}
+	}
+	return closest
+}
+
+

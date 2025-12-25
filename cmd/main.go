@@ -192,17 +192,37 @@ func getRandomTraitSubset(traitsForJob []com.Trait, coeffEnvironmentalist int, c
 func generateAgents(n int, profession com.Profession, traits []com.Trait, homes, work []*com.Building) []*com.Agent {
 	agents := make([]*com.Agent, 0, n)
 	for i := range n {
-		agent := &com.Agent{
-			Id:          com.AgentId(fmt.Sprintf("agt_%s_%d", profession, i+1)),
-			Name:        fmt.Sprintf("Agt %s %d", profession, i+1),
-			Traits:      traits,
-			Profession:  profession,
-			Home:        homes[i%len(homes)],
-			Work:        work[i%len(work)],
-			GoingToWork: true,
-		}
+	baseStart := 8
+	baseEnd := 17
+
+	offset := rand.Intn(3) - 1 // -1, 0 ou +1
+
+	agent := &com.Agent{
+		Id:          com.AgentId(fmt.Sprintf("agt_%s_%d", profession, i+1)),
+		Name:        fmt.Sprintf("Agt %s %d", profession, i+1),
+		Traits:      traits,
+		Profession:  profession,
+		Home:        homes[i%len(homes)],
+		Work:        work[i%len(work)],
+		GoingToWork: true,
+		Alive:       true,
+
+		WorkStartHour: baseStart + offset,
+		WorkEndHour:   baseEnd + offset,
+	}
+		fmt.Printf(
+			"%s (%s) travaille de %dh à %dh\n",
+			agent.Id,
+			agent.Profession,
+			agent.WorkStartHour,
+			agent.WorkEndHour,
+		)
+
 		agents = append(agents, agent)
 	}
+
+	
+
 
 	return agents
 }

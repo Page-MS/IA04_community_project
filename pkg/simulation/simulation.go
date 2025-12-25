@@ -84,44 +84,56 @@ func (s *Simulation) startPropositionHandling() {
 
 func (s *Simulation) HandlePropositionsLoop() {
 	for s.State == Running {
+		// Skip proposition creation if it's night
+		currentHour := s.Environnement.DayTimeClock.GetCurrentHour()
+		if currentHour < 6 || currentHour >= 18 {
+			time.Sleep(50 * time.Millisecond) // small wait before checking again
+			continue
+		}
+
 		s.PropositionCounter++
 		s.AgentsCounter = s.Environnement.CountAgents()
-		// Create an envForAgent wrapper for proposition generation
+
+		// Environment wrapper for agents
 		envWrapper := &env.EnvForAgent{Env: s.Environnement}
-		// We send the proposition to all agents and if none of them object we add the building to the environment
-		// Initial proposition
-		current := com.CreateRandomProposition(s.PropositionCounter, envWrapper)
-		// Try to resolve objections iteratively using the first objection received
-		maxIterations := 5
-		iter := 0
+
+		// Create a new random proposition (it's daytime)
+		current := com.CreateRandomProposition(s.PropositionCounter, envWrapper, s.Environnement.DayTimeClock)
+		if current == nil {
+			// Should not happen, but safety check
+			time.Sleep(50 * time.Millisecond)
+			continue
+		}
+
+		// Tentative de résolution des objections
+		const maxIterations = 5
+		var iter int
 		accepted := false
 
 		for iter = 0; iter < maxIterations; iter++ {
-			// Broadcast current proposition to all agents
 			agents := s.Environnement.GetAllAgents()
+
+			// Assign the current proposition to each agent
 			for _, agent := range agents {
-				agent.CurrentSimulationProposition = current
+				agent.CurrentSimulationProposition = *current
 			}
 
-			// Drain any stale objections that might be in the channels from previous rounds
+			// Clear old objections
 			for _, agent := range agents {
 				select {
 				case <-agent.GetObjectionChannel():
-					// drop stale objection
 				default:
-					// channel empty, continue
 				}
 			}
 
-			// Give agents time to perceive/decide and send objections
+			// Wait for agents to decide
 			time.Sleep(150 * time.Millisecond)
 
-			// Collect the first objection (if any)
+			// Get the first objection
 			var firstObjection *com.Objection
 			for _, agent := range agents {
 				select {
 				case obj := <-agent.GetObjectionChannel():
-					// capture the first seen objection
 					tmp := obj
 					firstObjection = &tmp
 				default:
@@ -132,40 +144,58 @@ func (s *Simulation) HandlePropositionsLoop() {
 			}
 
 			if firstObjection == nil {
-				// no objections -> accept
 				fmt.Printf("✅ Proposition %d accepted - no objections (iter %d)\n", current.Id, iter)
-				com.LogProposition(current)
+				com.LogProposition(*current)
+
+				// Add the new building
 				building := &com.Building{
 					Type:     current.BuildingType.Type,
 					Position: current.Coords,
+					New:      true,
 				}
-				s.Environnement.Buildings = append(s.Environnement.Buildings, building)
-				s.Environnement.Grid.AddBuildingToCell(current.Coords, building)
+				s.Environnement.AddBuilding(building)
+
+				// Update buildings for all agents
+				currentDay := s.Environnement.DayTimeClock.GetCurrentDay() 
+				s.Environnement.UpdateBuildingsForAgents(currentDay)
+
+
+				building.New = false
+
 				accepted = true
 				for _, agent := range agents {
-					//We notify the agents that the proposition was accepted
 					agent.ProcessThatPropositionWasAccepted()
 				}
 				break
 			}
 
-			// We have an objection: take it as new proposition and repeat
-			fmt.Printf("→ Received objection from agent %s for proposition %d; using proposed alternative\n", firstObjection.AgentId, firstObjection.PropositionInitiale.Id)
-			// If the objection does not contain a new proposition, stop
+			// Objection received → use the alternative if exists
+			fmt.Printf("→ Received objection from agent %s for proposition %d; using proposed alternative\n",
+				firstObjection.AgentId, firstObjection.PropositionInitiale.Id)
+
 			if firstObjection.PropositionNouvelle == (com.Proposition{}) {
 				fmt.Printf("   - objection did not include alternative; stopping after %d iterations\n", iter+1)
 				break
 			}
-			// Set current proposition to alternative and continue loop
-			current = firstObjection.PropositionNouvelle
+
+			current = &firstObjection.PropositionNouvelle
 		}
 
 		if !accepted {
 			fmt.Printf("❌ Proposition %d ultimately rejected after %d iterations\n", current.Id, iter)
 		}
+
 		fmt.Printf("Agents similarity: %.2f\n", s.ComputeAgentsSimilarity())
+
+		// Cleanup: remove dead agents and empty buildings
+		s.Environnement.RemoveDeadAgents()
+		s.Environnement.RemoveEmptyBuildings()
+
+		// Small pause to avoid a too-fast loop
+		time.Sleep(50 * time.Millisecond)
 	}
 }
+
 
 // Stop stops all running agents.
 func (s *Simulation) Stop() {

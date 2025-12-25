@@ -68,7 +68,13 @@ type Agent struct {
 	Home *Building
 	Work *Building
 
+	WorkStartHour int
+	WorkEndHour   int
+
 	GoingToWork bool
+	Alive      bool
+
+	LastBuildingChangeDay int
 }
 
 /** PUBLIC METHODS **/
@@ -122,6 +128,10 @@ func (a *Agent) Percept(e EnvironnementForAgent) {
 // Decide processes the agent's decision-making logic
 func (a *Agent) Decide() {
 
+	if !a.Alive {
+		return
+	}
+
 	a.probabilityToMakeAnObjection = a.computeProbabilityToMakeAnObjection(a.CurrentSimulationProposition)
 	var tirage = rand.Float64()
 	if tirage <= a.probabilityToMakeAnObjection {
@@ -144,6 +154,10 @@ func (a *Agent) Decide() {
 // Agent comportement
 func (a *Agent) Act(e EnvironnementForAgent) {
 	var destination Position
+
+	if !a.Alive {
+		return
+	}
 
 	// Utiliser le flag GoingToWork (mis à jour dans Decide)
 	if a.GoingToWork {
@@ -188,9 +202,15 @@ func (a *Agent) Act(e EnvironnementForAgent) {
 }
 
 func (a *Agent) LeaveSimulation() {
-	//TODO: implement
-	fmt.Printf("Agent %s has left the simulation due to high annoyance level.\n", a.Id)
+	if !a.Alive {
+		return
+	}
+
+	a.Alive = false
+	a.Stop() // stop la goroutine
+	fmt.Printf("❌ Agent %s left the simulation\n", a.Id)
 }
+
 
 func (a *Agent) ProcessThatPropositionWasAccepted() {
 	a.AnnoyanceLevel += a.probabilityToMakeAnObjection
@@ -216,17 +236,20 @@ func (a *Agent) ProcessThatPropositionWasAccepted() {
 // Weekends: stay home
 // Weekdays: morning -> work, evening -> home
 func (a *Agent) UpdateDestination(clock *DayTimeClock) {
-	// Week-end : l’agent reste à la maison
-	if clock.IsWeekend() {
-		a.GoingToWork = false
-		return
-	}
+    hour := clock.GetCurrentHour()
 
-	if clock.Phase() == Evening {
-		a.GoingToWork = false
-	} else {
-		a.GoingToWork = true
-	}
+    // Week-end → maison
+    if clock.IsWeekend() {
+        a.GoingToWork = false
+        return
+    }
+
+    // Horaires propres à chaque agent
+    if hour >= a.WorkStartHour && hour < a.WorkEndHour {
+        a.GoingToWork = true
+    } else {
+        a.GoingToWork = false
+    }
 }
 
 /* PUBLIC GETTERS */
@@ -414,3 +437,13 @@ func (a *Agent) MarshalJSON() ([]byte, error) {
 	}
 	return json.Marshal(agentJSON)
 }
+
+// GetCurrentPosition retourne la position actuelle de l'agent
+func (a *Agent) GetCurrentPosition() (Position, bool) {
+	if a.pos == nil {
+		return Position{}, false
+	}
+	return *a.pos, true
+}
+
+

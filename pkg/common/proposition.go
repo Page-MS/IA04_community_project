@@ -20,29 +20,42 @@ type Proposition struct {
 	Coords       Position
 }
 
-func CreateRandomProposition(id int, env EnvironnementForAgent) Proposition {
-	//select a building type randomly
-	buildingType := []BuildingType{SchoolBuild, HospitalBuild, FactoryBuild, HomeBuild}
-	randIndex := rand.Intn(len(buildingType))
-	selectedType := buildingType[randIndex]
+func CreateRandomProposition(id int, env EnvironnementForAgent, clock *DayTimeClock) *Proposition {
+    // Get current hour
+    hour := clock.GetCurrentHour()
 
-	//select random coordinates
-	x := rand.Intn(env.GetWidth())  // assuming grid width is 20
-	y := rand.Intn(env.GetHeight()) // assuming grid height is 20
-	for !env.IsSpotFree(Position{X: x, Y: y}) {
-		x = rand.Intn(env.GetWidth())
-		y = rand.Intn(env.GetHeight())
-	}
-	return Proposition{
-		Id: id,
-		BuildingType: Building{
-			Type:     selectedType,
-			Position: Position{X: x, Y: y},
-		},
-		Kind:   PropositionKindBuild,
-		Coords: Position{X: x, Y: y},
-	}
+    // Only create propositions during daytime (6 AM to 6 PM)
+    if hour < 6 || hour >= 18 {
+        // Return nil if it's night
+        return nil
+    }
+
+    // Randomly select a building type
+    buildingTypes := []BuildingType{SchoolBuild, HospitalBuild, FactoryBuild, HomeBuild}
+    selectedType := buildingTypes[rand.Intn(len(buildingTypes))]
+
+    // Randomly select free coordinates
+    x := rand.Intn(env.GetWidth())
+    y := rand.Intn(env.GetHeight())
+    for !env.IsSpotFree(Position{X: x, Y: y}) {
+        x = rand.Intn(env.GetWidth())
+        y = rand.Intn(env.GetHeight())
+    }
+
+    // Return the new proposition
+    return &Proposition{
+        Id: id,
+        BuildingType: Building{
+            Type:     selectedType,
+            Position: Position{X: x, Y: y},
+            New:      true,
+        },
+        Kind:   PropositionKindBuild,
+        Coords: Position{X: x, Y: y},
+    }
 }
+
+
 
 func LogProposition(p Proposition) {
 	fmt.Printf("Proposition(Id: %d, Kind: %v, BuildingType: %s, Coords: (%d,%d))\n",

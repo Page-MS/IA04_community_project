@@ -114,3 +114,9 @@ func (c *DayTimeClock) IsWeekend() bool {
 	defer c.RUnlock()
 	return c.Day == 5 || c.Day == 6
 }
+
+func (c *DayTimeClock) GetCurrentDay() int {
+	c.RLock()
+	defer c.RUnlock()
+	return c.Day
+}
