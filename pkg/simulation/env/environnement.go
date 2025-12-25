@@ -198,7 +198,7 @@ func (e *Environnement) RemoveEmptyBuildings() {
 	remaining := make([]*com.Building, 0)
 
 	for _, b := range e.Buildings {
-		if e.CountAgentsForBuilding(b) > 0 || b.New {
+		if e.CountAgentsForBuilding(b) > 0 || b.New || b.Type == com.TreeBuild {
 			remaining = append(remaining, b)
 		} else {
 			e.Grid.RemoveBuildingFromCell(b.Position)

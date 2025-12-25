@@ -5,6 +5,7 @@ import (
 	"IA04/simulation/pkg/front"
 	sim "IA04/simulation/pkg/simulation"
 	"fmt"
+	"math"
 	"math/rand"
 	"time"
 )
@@ -50,8 +51,40 @@ func CreateSimulation() *sim.Simulation {
 	return simu
 }
 
+func biasedRand(max int) int {
+	u := rand.Float64()
+	exponent := 0.15 // Plus petit = plus de biais vers les bosrds
+	v := math.Pow(u, exponent)
+	if rand.Intn(2) == 0 {
+		// Biaiser vers le bord bas (0)
+		return int(v * float64(max))
+	} else {
+		// Biaiser vers le bord haut (max)
+		return int((1 - math.Pow(1-u, exponent)) * float64(max))
+	}
+}
+
 func CreateInitialBuildings(simu *sim.Simulation) []*com.Building {
 	buildings := []*com.Building{}
+	// We add trees as initial buildings on 40% of the grid spot, mainly on the borders
+	gridWidth := simu.Environnement.Grid.Width()
+	gridHeight := simu.Environnement.Grid.Height()
+	numTrees := int(float32(gridWidth*gridHeight) * 0.4)
+	addedPositions := make(map[com.Position]bool)
+
+	for len(addedPositions) < numTrees {
+		// Tirer x et y avec la distribution biaisée
+		x := biasedRand(gridWidth)
+		y := biasedRand(gridHeight)
+		pos := com.Position{X: x, Y: y}
+		if !addedPositions[pos] {
+			addedPositions[pos] = true
+			buildings = append(buildings, &com.Building{
+				Type:     com.TreeBuild,
+				Position: pos,
+			})
+		}
+	}
 
 	buildings = append(buildings, &com.Building{
 		Type:     com.FactoryBuild,
@@ -192,24 +225,24 @@ func getRandomTraitSubset(traitsForJob []com.Trait, coeffEnvironmentalist int, c
 func generateAgents(n int, profession com.Profession, traits []com.Trait, homes, work []*com.Building) []*com.Agent {
 	agents := make([]*com.Agent, 0, n)
 	for i := range n {
-	baseStart := 8
-	baseEnd := 17
+		baseStart := 8
+		baseEnd := 17
 
-	offset := rand.Intn(3) - 1 // -1, 0 ou +1
+		offset := rand.Intn(3) - 1 // -1, 0 ou +1
 
-	agent := &com.Agent{
-		Id:          com.AgentId(fmt.Sprintf("agt_%s_%d", profession, i+1)),
-		Name:        fmt.Sprintf("Agt %s %d", profession, i+1),
-		Traits:      traits,
-		Profession:  profession,
-		Home:        homes[i%len(homes)],
-		Work:        work[i%len(work)],
-		GoingToWork: true,
-		Alive:       true,
+		agent := &com.Agent{
+			Id:          com.AgentId(fmt.Sprintf("agt_%s_%d", profession, i+1)),
+			Name:        fmt.Sprintf("Agt %s %d", profession, i+1),
+			Traits:      traits,
+			Profession:  profession,
+			Home:        homes[i%len(homes)],
+			Work:        work[i%len(work)],
+			GoingToWork: true,
+			Alive:       true,
 
-		WorkStartHour: baseStart + offset,
-		WorkEndHour:   baseEnd + offset,
-	}
+			WorkStartHour: baseStart + offset,
+			WorkEndHour:   baseEnd + offset,
+		}
 		fmt.Printf(
 			"%s (%s) travaille de %dh à %dh\n",
 			agent.Id,
@@ -220,9 +253,6 @@ func generateAgents(n int, profession com.Profession, traits []com.Trait, homes,
 
 		agents = append(agents, agent)
 	}
-
-	
-
 
 	return agents
 }
