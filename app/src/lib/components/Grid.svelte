@@ -7,9 +7,10 @@
     import type { Simu } from "$types";
     import Factory from "$lib/3D/Factory.svelte";
     import School from "$lib/3D/School.svelte";
+    import Smolhouse from "$lib/3D/Smolhouse.svelte";
 
     interface Props {
-        grid: Simu['grid']
+        grid: Simu['env']['grid']
     }
     let {
         grid
@@ -46,6 +47,10 @@
         {:else if grid.cells[instance.z][instance.x].building?.Type === 'School'}
             <T.Group position={[instance.x, 0.25, instance.z - 0.1]}>
                 <School rotation={[0, -(Math.PI / 2), 0]} scale={0.2} />
+            </T.Group>
+        {:else if grid.cells[instance.z][instance.x].building?.Type === 'Home'}
+            <T.Group position={[instance.x, 0.25, instance.z]}>
+                <Smolhouse scale={0.3} rotation={[0, Math.PI, 0]} />
             </T.Group>
         {/if}
         <Instance
