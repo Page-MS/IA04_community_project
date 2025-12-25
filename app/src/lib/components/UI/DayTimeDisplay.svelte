@@ -11,4 +11,7 @@
     <div>{simu.env.day_time_clock.day}</div>
     <div>{simu.env.day_time_clock.hour}h</div>
     <div>{simu.env.day_time_clock.phase}</div>
+    <br>
+    <div>{simu.env.agents.length} agents</div>
+    <div>Similarity: {(simu.similarity * 100).toFixed(2)}%</div>
 </div>

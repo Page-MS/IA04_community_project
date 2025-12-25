@@ -154,9 +154,8 @@ func (s *Simulation) HandlePropositionsLoop() {
 				s.Environnement.AddBuilding(building)
 
 				// Update buildings for all agents
-				currentDay := s.Environnement.DayTimeClock.GetCurrentDay() 
+				currentDay := s.Environnement.DayTimeClock.GetCurrentDay()
 				s.Environnement.UpdateBuildingsForAgents(currentDay)
-
 
 				building.New = false
 
@@ -193,7 +192,6 @@ func (s *Simulation) HandlePropositionsLoop() {
 		time.Sleep(50 * time.Millisecond)
 	}
 }
-
 
 // Stop stops all running agents.
 func (s *Simulation) Stop() {
@@ -257,11 +255,13 @@ func (s *Simulation) MarshalJSON() ([]byte, error) {
 		Env                json.RawMessage `json:"env"`
 		PropositionCounter int             `json:"proposition_counter"`
 		Step               int             `json:"step"`
+		Similariy          float64         `json:"similarity"`
 	}{
 		State:              s.State,
 		Env:                env,
 		PropositionCounter: s.PropositionCounter,
 		Step:               s.step,
+		Similariy:          s.ComputeAgentsSimilarity(),
 	})
 }
 
@@ -285,8 +285,8 @@ func (s *Simulation) ComputeSimilarityBetweenAgents(agentA, agentB *com.Agent) f
 	return float64(matchingTraits) / float64(totalTraits)
 }
 
+// Calcultate the similarity of all all agents based on their traits
 func (s *Simulation) ComputeAgentsSimilarity() float64 {
-	// Calcultate the similarity of all all agents based on their traits
 	totalSimilarity := 0.0
 	agents := s.Environnement.GetAllAgents()
 	numComparisons := 0

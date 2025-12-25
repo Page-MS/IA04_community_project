@@ -48,4 +48,5 @@ export type Simu = {
     state: "running" | "paused" | "stopped";
     proposition_counter: number;
     step: number;
+    similarity: number;
 }
