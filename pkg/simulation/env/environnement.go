@@ -91,7 +91,14 @@ func NoBuildingAtPos(env *Environnement, pos com.Position) bool {
 	if !ok {
 		return false
 	}
-	return cell.GetBuilding() == nil
+	// If it's a tree it's considered free
+	if cell.GetBuilding() == nil {
+		return true
+	} else if cell.GetBuilding().Type == com.TreeBuild {
+		return true
+	}
+	// unreachable code
+	return false
 }
 
 /** Building management methods **/
