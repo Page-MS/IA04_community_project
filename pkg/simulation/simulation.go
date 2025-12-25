@@ -30,9 +30,11 @@ type Simulation struct {
 	step               int
 }
 
-func NewSimulation(width, height int) *Simulation {
+func NewSimulation(width, height int, hourInterval time.Duration, agentActInterval time.Duration) *Simulation {
+	com.SetHourInterval(hourInterval)
+	com.SetAgentActInterval(agentActInterval)
 	return &Simulation{
-		Environnement: env.NewEnvironnement(width, height),
+		Environnement: env.NewEnvironnement(width, height, com.HourInterval, com.AgentActInterval),
 	}
 }
 
