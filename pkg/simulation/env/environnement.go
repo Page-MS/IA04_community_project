@@ -213,8 +213,8 @@ func (e *Environnement) UpdateBuildingsForAgents(currentDay int) {
             continue
         }
 
-        // Skip if the agent is still within the cooldown period = 3 days
-        if currentDay - agent.LastBuildingChangeDay < 3 {
+        // Skip if the agent is still within the cooldown period = 4 days
+        if currentDay - agent.LastBuildingChangeDay < 4 {
             continue
         }
 
