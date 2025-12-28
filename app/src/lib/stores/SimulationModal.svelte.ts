@@ -1,7 +1,3 @@
-/**
- * Svelte 5 runes-based modal state management
- */
-
 class SimulationModalState {
     isOpen = $state(false);
 
