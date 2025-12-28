@@ -50,3 +50,31 @@ export type Simu = {
     step: number;
     similarity: number;
 }
+
+// Simulation configuration
+export type SimulationParams = {
+    area_width: number;
+    area_height: number;
+    num_agents: number;
+    worker_proportion: number;
+    teacher_proportion: number;
+    doctor_proportion: number;
+    resident_proportion: number;
+}
+
+export const defaultParams: SimulationParams = {
+    area_width: 15,
+    area_height: 15,
+    num_agents: 200,
+    worker_proportion: 0.25,
+    teacher_proportion: 0.25,
+    doctor_proportion: 0.25,
+    resident_proportion: 0.25,
+};
+
+export const presets: Record<string, SimulationParams> = {
+    default: defaultParams,
+    quick_test: { area_width: 8, area_height: 8, num_agents: 20, worker_proportion: 0.5, teacher_proportion: 0.25, doctor_proportion: 0.15, resident_proportion: 0.1 },
+    balanced: { area_width: 20, area_height: 20, num_agents: 300, worker_proportion: 0.25, teacher_proportion: 0.25, doctor_proportion: 0.25, resident_proportion: 0.25 },
+    large: { area_width: 30, area_height: 30, num_agents: 500, worker_proportion: 0.35, teacher_proportion: 0.25, doctor_proportion: 0.2, resident_proportion: 0.2 },
+};

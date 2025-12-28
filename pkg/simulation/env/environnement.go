@@ -2,9 +2,9 @@ package simulation
 
 import (
 	com "IA04/simulation/pkg/common"
+	"IA04/simulation/pkg/common/consts"
 	"IA04/simulation/pkg/grid"
 	"encoding/json"
-	"fmt"
 )
 
 type Environnement struct {
@@ -16,7 +16,8 @@ type Environnement struct {
 
 func NewEnvironnement(width, height int) *Environnement {
 	g := grid.NewGrid(width, height)
-	c := com.NewDayTimeClock(com.HourInterval)
+	g.Start()
+	c := com.NewDayTimeClock(consts.HourInterval)
 	return &Environnement{
 		Grid:         &g,
 		DayTimeClock: c,
@@ -199,7 +200,7 @@ func (e *Environnement) RemoveEmptyBuildings() {
 			remaining = append(remaining, b)
 		} else {
 			e.Grid.RemoveBuildingFromCell(b.Position)
-			fmt.Printf("🏚️ Building removed at %v\n", b.Position)
+			// fmt.Printf("🏚️ Building removed at %v\n", b.Position)
 		}
 	}
 
@@ -208,52 +209,51 @@ func (e *Environnement) RemoveEmptyBuildings() {
 
 // UpdateBuildingsForAgents parcourt tous les agents et leur attribue un Home et Work disponibles
 func (e *Environnement) UpdateBuildingsForAgents(currentDay int) {
-    for _, agent := range e.Agents {
-        if !agent.Alive {
-            continue
-        }
+	for _, agent := range e.Agents {
+		if !agent.Alive {
+			continue
+		}
 
-        // Skip if the agent is still within the cooldown period = 3 days
-        if currentDay - agent.LastBuildingChangeDay < 3 {
-            continue
-        }
+		// Skip if the agent is still within the cooldown period = 3 days
+		if currentDay-agent.LastBuildingChangeDay < 3 {
+			continue
+		}
 
-        pos, ok := agent.GetCurrentPosition()
-        if !ok {
-            continue
-        }
+		pos, ok := agent.GetCurrentPosition()
+		if !ok {
+			continue
+		}
 
-        var newBuilding *com.Building
+		var newBuilding *com.Building
 
-        switch agent.Profession {
-        case com.Resident:
-            newBuilding = e.FindClosestBuildingByType(pos, com.HomeBuild)
-            if newBuilding != nil && newBuilding != agent.Home {
-                agent.Home = newBuilding
-                agent.LastBuildingChangeDay = currentDay
-            }
-        case com.Teacher:
-            newBuilding = e.FindClosestBuildingByType(pos, com.SchoolBuild)
-            if newBuilding != nil && newBuilding != agent.Work {
-                agent.Work = newBuilding
-                agent.LastBuildingChangeDay = currentDay
-            }
-        case com.Doctor:
-            newBuilding = e.FindClosestBuildingByType(pos, com.HospitalBuild)
-            if newBuilding != nil && newBuilding != agent.Work {
-                agent.Work = newBuilding
-                agent.LastBuildingChangeDay = currentDay
-            }
-        case com.Worker:
-            newBuilding = e.FindClosestBuildingByType(pos, com.FactoryBuild)
-            if newBuilding != nil && newBuilding != agent.Work {
-                agent.Work = newBuilding
-                agent.LastBuildingChangeDay = currentDay
-            }
-        }
-    }
+		switch agent.Profession {
+		case com.Resident:
+			newBuilding = e.FindClosestBuildingByType(pos, com.HomeBuild)
+			if newBuilding != nil && newBuilding != agent.Home {
+				agent.Home = newBuilding
+				agent.LastBuildingChangeDay = currentDay
+			}
+		case com.Teacher:
+			newBuilding = e.FindClosestBuildingByType(pos, com.SchoolBuild)
+			if newBuilding != nil && newBuilding != agent.Work {
+				agent.Work = newBuilding
+				agent.LastBuildingChangeDay = currentDay
+			}
+		case com.Doctor:
+			newBuilding = e.FindClosestBuildingByType(pos, com.HospitalBuild)
+			if newBuilding != nil && newBuilding != agent.Work {
+				agent.Work = newBuilding
+				agent.LastBuildingChangeDay = currentDay
+			}
+		case com.Worker:
+			newBuilding = e.FindClosestBuildingByType(pos, com.FactoryBuild)
+			if newBuilding != nil && newBuilding != agent.Work {
+				agent.Work = newBuilding
+				agent.LastBuildingChangeDay = currentDay
+			}
+		}
+	}
 }
-
 
 // Find the closest building of a specific building type
 func (e *Environnement) FindClosestBuildingByType(agentPos com.Position, bType com.BuildingType) *com.Building {
@@ -274,5 +274,3 @@ func (e *Environnement) FindClosestBuildingByType(agentPos com.Position, bType c
 	}
 	return closest
 }
-
-

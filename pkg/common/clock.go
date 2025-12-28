@@ -87,6 +87,12 @@ func (c *DayTimeClock) GetCurrentHour() int {
 	return c.Hour
 }
 
+func (c *DayTimeClock) IsDaytime() bool {
+	c.RLock()
+	defer c.RUnlock()
+	return c.Hour >= 6 && c.Hour < 18
+}
+
 func (c *DayTimeClock) PhaseName() string {
 	c.RLock()
 	defer c.RUnlock()

@@ -2,6 +2,7 @@ package simulation
 
 import (
 	com "IA04/simulation/pkg/common"
+	"IA04/simulation/pkg/common/consts"
 	env "IA04/simulation/pkg/simulation/env"
 	"encoding/json"
 	"fmt"
@@ -60,7 +61,7 @@ func (s *Simulation) startAgents() {
 // Go routine that handles agent actions at regular intervals.
 // Increases the simulation step counter.
 func (s *Simulation) handleAgentsLoop() {
-	ticker := time.NewTicker(com.AgentActInterval)
+	ticker := time.NewTicker(consts.AgentActInterval)
 	defer ticker.Stop()
 
 	for range ticker.C {
@@ -81,11 +82,14 @@ func (s *Simulation) startPropositionHandling() {
 }
 
 func (s *Simulation) HandlePropositionsLoop() {
-	for s.State == Running {
+	ticker := time.NewTicker(consts.PropositionInterval)
+	defer ticker.Stop()
+
+	// Max objection iterations per proposition
+	const maxIterations = 5
+	for range ticker.C {
 		// Skip proposition creation if it's night
-		currentHour := s.Environnement.DayTimeClock.GetCurrentHour()
-		if currentHour < 6 || currentHour >= 18 {
-			time.Sleep(50 * time.Millisecond) // small wait before checking again
+		if s.State != Running || !s.Environnement.DayTimeClock.IsDaytime() {
 			continue
 		}
 
@@ -98,15 +102,12 @@ func (s *Simulation) HandlePropositionsLoop() {
 		// Create a new random proposition (it's daytime)
 		current := com.CreateRandomProposition(s.PropositionCounter, envWrapper, s.Environnement.DayTimeClock)
 		if current == nil {
-			// Should not happen, but safety check
-			time.Sleep(50 * time.Millisecond)
+			s.PropositionCounter--
 			continue
 		}
 
-		// Tentative de résolution des objections
-		const maxIterations = 5
 		var iter int
-		accepted := false
+		var accepted bool
 
 		for iter = 0; iter < maxIterations; iter++ {
 			agents := s.Environnement.GetAllAgents()
@@ -125,6 +126,8 @@ func (s *Simulation) HandlePropositionsLoop() {
 			}
 
 			// Wait for agents to decide
+			// ! very hacky but works for now
+			// todo: change to use channels or sync mechanisms
 			time.Sleep(150 * time.Millisecond)
 
 			// Get the first objection
@@ -142,7 +145,7 @@ func (s *Simulation) HandlePropositionsLoop() {
 			}
 
 			if firstObjection == nil {
-				fmt.Printf("✅ Proposition %d accepted - no objections (iter %d)\n", current.Id, iter)
+				// fmt.Printf("✅ Proposition %d accepted - no objections (iter %d)\n", current.Id, iter)
 				com.LogProposition(*current)
 
 				// Add the new building
@@ -167,11 +170,11 @@ func (s *Simulation) HandlePropositionsLoop() {
 			}
 
 			// Objection received → use the alternative if exists
-			fmt.Printf("→ Received objection from agent %s for proposition %d; using proposed alternative\n",
-				firstObjection.AgentId, firstObjection.PropositionInitiale.Id)
+			// fmt.Printf("→ Received objection from agent %s for proposition %d; using proposed alternative\n",
+			// 	firstObjection.AgentId, firstObjection.PropositionInitiale.Id)
 
 			if firstObjection.PropositionNouvelle == (com.Proposition{}) {
-				fmt.Printf("   - objection did not include alternative; stopping after %d iterations\n", iter+1)
+				// fmt.Printf("   - objection did not include alternative; stopping after %d iterations\n", iter+1)
 				break
 			}
 
@@ -179,17 +182,14 @@ func (s *Simulation) HandlePropositionsLoop() {
 		}
 
 		if !accepted {
-			fmt.Printf("❌ Proposition %d ultimately rejected after %d iterations\n", current.Id, iter)
+			// fmt.Printf("❌ Proposition %d ultimately rejected after %d iterations\n", current.Id, iter)
 		}
 
-		fmt.Printf("Agents similarity: %.2f\n", s.ComputeAgentsSimilarity())
+		// fmt.Printf("Agents similarity: %.2f\n", s.ComputeAgentsSimilarity())
 
 		// Cleanup: remove dead agents and empty buildings
 		s.Environnement.RemoveDeadAgents()
 		s.Environnement.RemoveEmptyBuildings()
-
-		// Small pause to avoid a too-fast loop
-		time.Sleep(50 * time.Millisecond)
 	}
 }
 

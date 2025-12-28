@@ -3,6 +3,14 @@ import { Tween } from "svelte/motion"
 import { Color } from "three";
 import type { Agent } from "$types";
 
+
+export const agentColorMap: Record<Agent['profession'], string> = {
+    worker: 'blue',
+    teacher: 'green',
+    doctor: 'red',
+    resident: 'yellow',
+}
+
 export class AgentInstance {
     y: Tween<number> = new Tween(0, { easing: linear, duration: 400 })
     x: Tween<number> = new Tween(0, { easing: linear, duration: 400 })
@@ -11,7 +19,8 @@ export class AgentInstance {
 
     scale: Tween<number> = new Tween(1.0, { easing: linear, duration: 100 })
 
-    color: Color = $derived(new Color('white'));
+    defaultColor: Color;
+    color: Color;
 
     pos = $derived({ x: this.x.current, y: this.y.current, z: this.z.current });
     agent: Agent;
@@ -21,6 +30,8 @@ export class AgentInstance {
         this.y.set(y);
         this.agent = agent;
 
+        this.defaultColor = $state(new Color(agentColorMap[agent.profession.toLowerCase()] || 'white'));
+        this.color = $state(this.defaultColor);
         this.scale.set(1.0);
         this.z.set(0.5);
     }

@@ -72,7 +72,7 @@ type Agent struct {
 	WorkEndHour   int
 
 	GoingToWork bool
-	Alive      bool
+	Alive       bool
 
 	LastBuildingChangeDay int
 }
@@ -142,12 +142,11 @@ func (a *Agent) Decide() {
 			// TODO: refacto avec un select + timeout
 			select {
 			case a.objectionCh <- a.objection:
-				fmt.Printf("Agent %s sent objection\n", a.Id)
+				// fmt.Printf("Agent %s sent objection\n", a.Id)
 			default:
 
 			}
 		}()
-
 	}
 }
 
@@ -211,7 +210,6 @@ func (a *Agent) LeaveSimulation() {
 	fmt.Printf("❌ Agent %s left the simulation\n", a.Id)
 }
 
-
 func (a *Agent) ProcessThatPropositionWasAccepted() {
 	a.AnnoyanceLevel += a.probabilityToMakeAnObjection
 	switch {
@@ -236,20 +234,20 @@ func (a *Agent) ProcessThatPropositionWasAccepted() {
 // Weekends: stay home
 // Weekdays: morning -> work, evening -> home
 func (a *Agent) UpdateDestination(clock *DayTimeClock) {
-    hour := clock.GetCurrentHour()
+	hour := clock.GetCurrentHour()
 
-    // Week-end → maison
-    if clock.IsWeekend() {
-        a.GoingToWork = false
-        return
-    }
+	// Week-end → maison
+	if clock.IsWeekend() {
+		a.GoingToWork = false
+		return
+	}
 
-    // Horaires propres à chaque agent
-    if hour >= a.WorkStartHour && hour < a.WorkEndHour {
-        a.GoingToWork = true
-    } else {
-        a.GoingToWork = false
-    }
+	// Horaires propres à chaque agent
+	if hour >= a.WorkStartHour && hour < a.WorkEndHour {
+		a.GoingToWork = true
+	} else {
+		a.GoingToWork = false
+	}
 }
 
 /* PUBLIC GETTERS */
@@ -277,7 +275,7 @@ func (a *Agent) getTraitObjectionScore(trait Trait, proposition Proposition) flo
 
 	traitStats := TraitStats[trait]
 
-	for stat, valueStr := range traitStats {
+	for stat, _ := range traitStats {
 		var buildingStatValue float64
 		switch stat {
 		case ThoughtAboutPollution:
@@ -292,7 +290,7 @@ func (a *Agent) getTraitObjectionScore(trait Trait, proposition Proposition) flo
 			continue
 		}
 		var value float64
-		fmt.Sscanf(valueStr, "%f", &value)
+		// fmt.Sscanf(valueStr, "%f", &value)
 		score += value * buildingStatValue / 100.0
 	}
 	// Ponderate score by closeness to the agent
@@ -445,5 +443,3 @@ func (a *Agent) GetCurrentPosition() (Position, bool) {
 	}
 	return *a.pos, true
 }
-
-

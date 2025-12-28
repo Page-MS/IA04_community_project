@@ -1,17 +1,17 @@
 <script lang="ts">
     import { Canvas } from '@threlte/core'
     import Scene from './Scene.svelte'
-    import type { Simu } from "$types";
     import UI from "./UI/UI.svelte";
+    import type { Simu } from "$types";
 
     type Props = {
         simu: Simu
+        history?: Simu[]
     }
     let {
-        simu
+        simu,
+        history,
     }: Props = $props();
-
-
 </script>
 
 <Canvas>
