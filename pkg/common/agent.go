@@ -9,6 +9,7 @@ import (
 // Represents the environment as perceived by an agent
 type EnvironnementForAgent interface {
 	GetDayTimeClock() *DayTimeClock
+	TreeAtPos(pos Position) bool
 	Move(newPos Position) bool
 	GetPosition() (Position, bool)
 	GetPositionOf(agentId AgentId) (Position, bool)
@@ -72,7 +73,7 @@ type Agent struct {
 	WorkEndHour   int
 
 	GoingToWork bool
-	Alive      bool
+	Alive       bool
 
 	LastBuildingChangeDay int
 }
@@ -94,7 +95,7 @@ func (a *Agent) Start() {
 			select {
 			case e := <-a.ActCh:
 				a.Percept(e)
-				a.Decide()
+				a.Decide(e)
 				a.Act(e)
 			case <-a.stopCh:
 				return
@@ -126,18 +127,18 @@ func (a *Agent) Percept(e EnvironnementForAgent) {
 }
 
 // Decide processes the agent's decision-making logic
-func (a *Agent) Decide() {
+func (a *Agent) Decide(e EnvironnementForAgent) {
 
 	if !a.Alive {
 		return
 	}
 
-	a.probabilityToMakeAnObjection = a.computeProbabilityToMakeAnObjection(a.CurrentSimulationProposition)
+	a.probabilityToMakeAnObjection = a.computeProbabilityToMakeAnObjection(a.CurrentSimulationProposition, e)
 	var tirage = rand.Float64()
 	if tirage <= a.probabilityToMakeAnObjection {
 		a.willObject = true
 		go func() {
-			a.objection = a.decideObjection(a.CurrentSimulationProposition)
+			a.objection = a.decideObjection(a.CurrentSimulationProposition, e)
 
 			// TODO: refacto avec un select + timeout
 			select {
@@ -211,7 +212,6 @@ func (a *Agent) LeaveSimulation() {
 	fmt.Printf("❌ Agent %s left the simulation\n", a.Id)
 }
 
-
 func (a *Agent) ProcessThatPropositionWasAccepted() {
 	a.AnnoyanceLevel += a.probabilityToMakeAnObjection
 	switch {
@@ -236,20 +236,20 @@ func (a *Agent) ProcessThatPropositionWasAccepted() {
 // Weekends: stay home
 // Weekdays: morning -> work, evening -> home
 func (a *Agent) UpdateDestination(clock *DayTimeClock) {
-    hour := clock.GetCurrentHour()
+	hour := clock.GetCurrentHour()
 
-    // Week-end → maison
-    if clock.IsWeekend() {
-        a.GoingToWork = false
-        return
-    }
+	// Week-end → maison
+	if clock.IsWeekend() {
+		a.GoingToWork = false
+		return
+	}
 
-    // Horaires propres à chaque agent
-    if hour >= a.WorkStartHour && hour < a.WorkEndHour {
-        a.GoingToWork = true
-    } else {
-        a.GoingToWork = false
-    }
+	// Horaires propres à chaque agent
+	if hour >= a.WorkStartHour && hour < a.WorkEndHour {
+		a.GoingToWork = true
+	} else {
+		a.GoingToWork = false
+	}
 }
 
 /* PUBLIC GETTERS */
@@ -271,7 +271,7 @@ func (a *Agent) GetObjectionChannel() <-chan Objection {
 
 /** PRIVATE METHODS **/
 
-func (a *Agent) getTraitObjectionScore(trait Trait, proposition Proposition) float64 {
+func (a *Agent) getTraitObjectionScore(trait Trait, proposition Proposition, e EnvironnementForAgent) float64 {
 	var score float64
 	buildingStats := BuildingStats[proposition.BuildingType.Type]
 
@@ -295,6 +295,30 @@ func (a *Agent) getTraitObjectionScore(trait Trait, proposition Proposition) flo
 		fmt.Sscanf(valueStr, "%f", &value)
 		score += value * buildingStatValue / 100.0
 	}
+	// if the cell currently have a tree, we add the inverse of the values of the tree because it will be removed
+	cellHasTree := e.TreeAtPos(proposition.Coords)
+	if cellHasTree {
+		treeStats := BuildingStats[TreeBuild]
+		for stat, valueStr := range traitStats {
+			var treeStatValue float64
+			switch stat {
+			case ThoughtAboutPollution:
+				treeStatValue = treeStats[StatPollution]
+			case ThoughtAboutEducation:
+				treeStatValue = treeStats[StatEducation]
+			case ThoughtAboutHealthcare:
+				treeStatValue = treeStats[StatHealthcare]
+			case ThoughtAboutProductivity:
+				treeStatValue = treeStats[StatProductivity]
+			default:
+				continue
+			}
+			var value float64
+			fmt.Sscanf(valueStr, "%f", &value)
+			score -= value * treeStatValue / 100.0
+		}
+	}
+
 	// Ponderate score by closeness to the agent
 	// The closer the proposition is, the higher the score
 	var distance float64 = 1.0
@@ -331,10 +355,10 @@ func (a *Agent) getTraitObjectionScore(trait Trait, proposition Proposition) flo
 	return score
 }
 
-func (a *Agent) computeProbabilityToMakeAnObjection(proposition Proposition) float64 {
+func (a *Agent) computeProbabilityToMakeAnObjection(proposition Proposition, e EnvironnementForAgent) float64 {
 	var score float64
 	for _, i := range a.Traits {
-		score += a.getTraitObjectionScore(i, proposition)
+		score += a.getTraitObjectionScore(i, proposition, e)
 	}
 	if score < 0.0 {
 		return 0.0
@@ -354,7 +378,7 @@ func (a *Agent) computeProbabilityToMakeAnObjection(proposition Proposition) flo
 	return score
 }
 
-func (a *Agent) decideObjection(proposition Proposition) Objection {
+func (a *Agent) decideObjection(proposition Proposition, e EnvironnementForAgent) Objection {
 	// logProposition(proposition)
 	var objection = Objection{
 		Id:                  ObjectionId(a.Id),
@@ -376,7 +400,7 @@ func (a *Agent) decideObjection(proposition Proposition) Objection {
 			Kind:         proposition.Kind,
 			Coords:       proposition.Coords,
 		}
-		newObjectionScore := a.computeProbabilityToMakeAnObjection(newProposition)
+		newObjectionScore := a.computeProbabilityToMakeAnObjection(newProposition, e)
 		// fmt.Printf("Agent %s: New objection score after changing building type: %f\n", a.Id, newObjectionScore)
 		if newObjectionScore < objectionScore {
 			objectionScore = newObjectionScore
@@ -394,7 +418,7 @@ func (a *Agent) decideObjection(proposition Proposition) Objection {
 			Kind:         proposition.Kind,
 			Coords:       newCoords,
 		}
-		newObjectionScore = a.computeProbabilityToMakeAnObjection(newProposition)
+		newObjectionScore = a.computeProbabilityToMakeAnObjection(newProposition, e)
 		// fmt.Printf("Agent %s: New objection score after changing coords: %f\n", a.Id, newObjectionScore)
 		if newObjectionScore < objectionScore {
 			objectionScore = newObjectionScore
@@ -445,5 +469,3 @@ func (a *Agent) GetCurrentPosition() (Position, bool) {
 	}
 	return *a.pos, true
 }
-
-

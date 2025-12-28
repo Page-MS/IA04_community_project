@@ -11,6 +11,10 @@ func (ea *EnvForAgent) GetDayTimeClock() *com.DayTimeClock {
 	return ea.Env.DayTimeClock
 }
 
+func (ea *EnvForAgent) TreeAtPos(pos com.Position) bool {
+	return ea.Env.TreeAtPos(pos)
+}
+
 func (ea *EnvForAgent) Move(pos com.Position) bool {
 	return ea.Env.Move(ea.Agent, pos)
 }

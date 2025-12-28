@@ -101,6 +101,17 @@ func NoBuildingAtPos(env *Environnement, pos com.Position) bool {
 	return false
 }
 
+func (e *Environnement) TreeAtPos(pos com.Position) bool {
+	cell, ok := e.Grid.GetCell(pos)
+	if !ok {
+		return false
+	}
+	if cell.GetBuilding() != nil && cell.GetBuilding().Type == com.TreeBuild {
+		return true
+	}
+	return false
+}
+
 /** Building management methods **/
 
 // Will add a building to the environment and update the grid accordingly
