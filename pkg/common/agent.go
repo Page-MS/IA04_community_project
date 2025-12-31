@@ -72,9 +72,11 @@ type Agent struct {
 	WorkEndHour   int
 
 	GoingToWork bool
-	Alive      bool
+	Alive       bool
 
 	LastBuildingChangeDay int
+
+	RandSource *rand.Rand
 }
 
 /** PUBLIC METHODS **/
@@ -133,7 +135,7 @@ func (a *Agent) Decide() {
 	}
 
 	a.probabilityToMakeAnObjection = a.computeProbabilityToMakeAnObjection(a.CurrentSimulationProposition)
-	var tirage = rand.Float64()
+	var tirage = a.RandSource.Float64()
 	if tirage <= a.probabilityToMakeAnObjection {
 		a.willObject = true
 		go func() {
@@ -142,12 +144,11 @@ func (a *Agent) Decide() {
 			// TODO: refacto avec un select + timeout
 			select {
 			case a.objectionCh <- a.objection:
-				fmt.Printf("Agent %s sent objection\n", a.Id)
+				// fmt.Printf("Agent %s sent objection\n", a.Id)
 			default:
 
 			}
 		}()
-
 	}
 }
 
@@ -211,7 +212,6 @@ func (a *Agent) LeaveSimulation() {
 	fmt.Printf("❌ Agent %s left the simulation\n", a.Id)
 }
 
-
 func (a *Agent) ProcessThatPropositionWasAccepted() {
 	a.AnnoyanceLevel += a.probabilityToMakeAnObjection
 	switch {
@@ -236,20 +236,20 @@ func (a *Agent) ProcessThatPropositionWasAccepted() {
 // Weekends: stay home
 // Weekdays: morning -> work, evening -> home
 func (a *Agent) UpdateDestination(clock *DayTimeClock) {
-    hour := clock.GetCurrentHour()
+	hour := clock.GetCurrentHour()
 
-    // Week-end → maison
-    if clock.IsWeekend() {
-        a.GoingToWork = false
-        return
-    }
+	// Week-end → maison
+	if clock.IsWeekend() {
+		a.GoingToWork = false
+		return
+	}
 
-    // Horaires propres à chaque agent
-    if hour >= a.WorkStartHour && hour < a.WorkEndHour {
-        a.GoingToWork = true
-    } else {
-        a.GoingToWork = false
-    }
+	// Horaires propres à chaque agent
+	if hour >= a.WorkStartHour && hour < a.WorkEndHour {
+		a.GoingToWork = true
+	} else {
+		a.GoingToWork = false
+	}
 }
 
 /* PUBLIC GETTERS */
@@ -277,7 +277,7 @@ func (a *Agent) getTraitObjectionScore(trait Trait, proposition Proposition) flo
 
 	traitStats := TraitStats[trait]
 
-	for stat, valueStr := range traitStats {
+	for stat, _ := range traitStats {
 		var buildingStatValue float64
 		switch stat {
 		case ThoughtAboutPollution:
@@ -292,7 +292,7 @@ func (a *Agent) getTraitObjectionScore(trait Trait, proposition Proposition) flo
 			continue
 		}
 		var value float64
-		fmt.Sscanf(valueStr, "%f", &value)
+		// fmt.Sscanf(valueStr, "%f", &value)
 		score += value * buildingStatValue / 100.0
 	}
 	// Ponderate score by closeness to the agent
@@ -369,7 +369,7 @@ func (a *Agent) decideObjection(proposition Proposition) Objection {
 	// We check if changing a component of the proposition lower enough the probability to make an objection
 	for objectionScore >= a.probabilityToMakeAnObjection {
 		// We try to change the building type then the coords and we see which one lower the most the objection score
-		newBuildingType := buildingTypes[rand.Intn(len(buildingTypes))]
+		newBuildingType := buildingTypes[a.RandSource.Intn(len(buildingTypes))]
 		newProposition := Proposition{
 			Id:           proposition.Id,
 			BuildingType: Building{Type: newBuildingType},
@@ -385,8 +385,8 @@ func (a *Agent) decideObjection(proposition Proposition) Objection {
 			// logProposition(objection.PropositionNouvelle)
 		}
 		newCoords := Position{
-			X: rand.Intn(10),
-			Y: rand.Intn(10),
+			X: a.RandSource.Intn(10),
+			Y: a.RandSource.Intn(10),
 		}
 		newProposition = Proposition{
 			Id:           proposition.Id,
@@ -445,5 +445,3 @@ func (a *Agent) GetCurrentPosition() (Position, bool) {
 	}
 	return *a.pos, true
 }
-
-

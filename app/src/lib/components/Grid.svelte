@@ -7,9 +7,10 @@
     import type { Simu } from "$types";
     import Factory from "$lib/3D/Factory.svelte";
     import School from "$lib/3D/School.svelte";
+    import Smolhouse from "$lib/3D/Smolhouse.svelte";
 
     interface Props {
-        grid: Simu['grid']
+        grid: Simu['env']['grid']
     }
     let {
         grid
@@ -28,7 +29,7 @@
         for (let i = 0; i < limit; i += 1) {
             const x = (i % size) * gap
             const z = Math.floor(i / size) * gap
-            const color = i % 2 === 0 ? startColor : startColorOdd
+            const color = (x + z) % 2 === 0 ? startColor : startColorOdd
             results.push(new CellInstance(color, endColor, x, z))
         }
         return results
@@ -36,7 +37,7 @@
 </script>
 <!-- Grid-->
 <InstancedMesh count={cells.length}>
-    <T.BoxGeometry args={[1, 0.5, 1]} />
+    <T.BoxGeometry args={[1, 0.2, 1]} />
     <T.MeshPhongMaterial color={'hotpink'} />
     {#each cells as instance}
         {#if grid.cells[instance.z][instance.x].building?.Type === 'Factory'}
@@ -47,10 +48,22 @@
             <T.Group position={[instance.x, 0.25, instance.z - 0.1]}>
                 <School rotation={[0, -(Math.PI / 2), 0]} scale={0.2} />
             </T.Group>
+        {:else if grid.cells[instance.z][instance.x].building?.Type === 'Home'}
+            <T.Group position={[instance.x, 0.25, instance.z]}>
+                <Smolhouse scale={[0.3, 0.2, 0.3]} rotation={[0, Math.PI, 0]} />
+            </T.Group>
+        {:else if grid.cells[instance.z][instance.x].building}
+            <!-- Generic building representation -->
+            <T.Group position={[instance.x, 0.6, instance.z]}>
+                <T.Mesh>
+                    <T.ConeGeometry args={[0.4, 0.9, 4]} />
+                    <T.MeshStandardMaterial color="gray" />
+                </T.Mesh>
+            </T.Group>
         {/if}
         <Instance
             position.x={instance.x}
-            position.y={instance.y.current}
+            position.y={instance.y.current + 0.1}
             position.z={instance.z}
             color={instance.color}
             onpointerenter={() => {

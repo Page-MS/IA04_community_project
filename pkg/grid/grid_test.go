@@ -5,10 +5,18 @@ import (
 	"testing"
 )
 
+// Helper to create and start a grid for tests
+func newTestGrid(width, height int) Grid {
+	g := NewGrid(width, height)
+	g.Start()
+	return g
+}
+
 func TestNewGrid(t *testing.T) {
 	width := 4
 	height := 4
-	grid := NewGrid(width, height)
+	grid := newTestGrid(width, height)
+	defer grid.Stop()
 
 	if grid.Width() != width {
 		t.Errorf("Expected width %d, got %d", width, grid.Width())
@@ -39,7 +47,8 @@ func TestNewGrid(t *testing.T) {
 }
 
 func TestGridOutOfBounds(t *testing.T) {
-	grid := NewGrid(4, 4)
+	grid := newTestGrid(4, 4)
+	defer grid.Stop()
 
 	tests := []struct {
 		x, y int
@@ -59,7 +68,8 @@ func TestGridOutOfBounds(t *testing.T) {
 	}
 }
 func TestAddAgentToCell(t *testing.T) {
-	grid := NewGrid(4, 4)
+	grid := newTestGrid(4, 4)
+	defer grid.Stop()
 	agent := &com.Agent{Id: com.AgentId("agent1")}
 
 	ok := grid.AddAgentToCell(com.Position{X: 1, Y: 1}, agent)
@@ -73,7 +83,8 @@ func TestAddAgentToCell(t *testing.T) {
 }
 
 func TestRemoveAgentFromCell(t *testing.T) {
-	grid := NewGrid(4, 4)
+	grid := newTestGrid(4, 4)
+	defer grid.Stop()
 	agent := &com.Agent{Id: com.AgentId("agent1")}
 
 	grid.AddAgentToCell(com.Position{X: 1, Y: 1}, agent)
@@ -88,7 +99,8 @@ func TestRemoveAgentFromCell(t *testing.T) {
 }
 
 func TestMoveAgentBetweenCells(t *testing.T) {
-	grid := NewGrid(4, 4)
+	grid := newTestGrid(4, 4)
+	defer grid.Stop()
 	agent := &com.Agent{Id: com.AgentId("agent1")}
 
 	grid.AddAgentToCell(com.Position{X: 0, Y: 0}, agent)
@@ -107,7 +119,8 @@ func TestMoveAgentBetweenCells(t *testing.T) {
 }
 
 func TestAddBuildingToCell(t *testing.T) {
-	grid := NewGrid(4, 4)
+	grid := newTestGrid(4, 4)
+	defer grid.Stop()
 	building := &com.Building{Type: com.SchoolBuild}
 
 	ok := grid.AddBuildingToCell(com.Position{X: 2, Y: 2}, building)
@@ -121,7 +134,8 @@ func TestAddBuildingToCell(t *testing.T) {
 }
 
 func TestRemoveBuildingFromCell(t *testing.T) {
-	grid := NewGrid(4, 4)
+	grid := newTestGrid(4, 4)
+	defer grid.Stop()
 	building := &com.Building{Type: com.SchoolBuild}
 
 	grid.AddBuildingToCell(com.Position{X: 2, Y: 2}, building)

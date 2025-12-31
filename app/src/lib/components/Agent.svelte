@@ -33,7 +33,7 @@
             instance.scale.set(1.2);
         }}
         onpointerleave={() => {
-            instance.color = new Color("white");
+            instance.color = instance.defaultColor;
             instance.scale.set(1);
         }}
         onclick={() => {
@@ -42,12 +42,14 @@
         position={[pos.x, pos.z, pos.y]} >
     </Instance>
 
-    <HTML position={[pos.x, 2, pos.y]} center>
-        <div class=" pointer-events-none select-none">
-            <span class="w-full text-gray-200 flex text-nowrap">
-                {agt.name} ({x.toFixed(0)}:{y.toFixed(0)})
-            </span>
-        </div>
-    </HTML>
+    {#if selectionStore.getSelectedAgent()?.id === agt.id}
+        <HTML position={[pos.x, 2, pos.y]} center>
+            <div class=" pointer-events-none select-none">
+                <span class="w-full text-gray-200 flex text-nowrap">
+                    {agt.name} ({x.toFixed(0)}:{y.toFixed(0)})
+                </span>
+            </div>
+        </HTML>
+    {/if}
 </T.Group>
 
