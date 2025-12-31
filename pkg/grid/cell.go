@@ -60,7 +60,11 @@ func (c *Cell) removeAgent(agent *common.Agent) {
 func (c *Cell) String() string {
 	content := ""
 	if c.Building != nil {
-		content += "B"
+		if c.Building.Type == common.TreeBuild {
+			content += "T"
+		} else {
+			content += "B"
+		}
 	} else {
 		content += "."
 	}

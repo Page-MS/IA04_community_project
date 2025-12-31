@@ -84,12 +84,31 @@ func (e *Environnement) GetAgentsAtPosition(pos com.Position) []*com.Agent {
 	}
 	return nil
 }
+
+// Check if there is no building (except trees) at the given position
 func NoBuildingAtPos(env *Environnement, pos com.Position) bool {
 	cell, ok := env.Grid.GetCell(pos)
 	if !ok {
 		return false
 	}
-	return cell.GetBuilding() == nil
+	// If it's a tree it's considered free
+	build := cell.GetBuilding()
+	if build == nil || build.Type == com.TreeBuild {
+		return true
+	}
+	return false
+}
+
+// Check if there is a tree at the given position
+func (e *Environnement) TreeAtPos(pos com.Position) bool {
+	cell, ok := e.Grid.GetCell(pos)
+	if !ok {
+		return false
+	}
+	if cell.GetBuilding() != nil && cell.GetBuilding().Type == com.TreeBuild {
+		return true
+	}
+	return false
 }
 
 /** Building management methods **/
@@ -196,7 +215,7 @@ func (e *Environnement) RemoveEmptyBuildings() {
 	remaining := make([]*com.Building, 0)
 
 	for _, b := range e.Buildings {
-		if e.CountAgentsForBuilding(b) > 0 || b.New {
+		if e.CountAgentsForBuilding(b) > 0 || b.New || b.Type == com.TreeBuild {
 			remaining = append(remaining, b)
 		} else {
 			e.Grid.RemoveBuildingFromCell(b.Position)
