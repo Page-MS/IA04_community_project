@@ -19,7 +19,12 @@ type Proposition struct {
 	Coords       Position
 }
 
-func CreateRandomProposition(id int, env EnvironnementForAgent, clock *DayTimeClock) *Proposition {
+func CreateRandomProposition(
+	id int,
+	env EnvironnementForAgent,
+	clock *DayTimeClock,
+	randSource *rand.Rand,
+) *Proposition {
 	// Only create propositions during daytime (6 AM to 6 PM)
 	if !clock.IsDaytime() {
 		return nil
@@ -27,14 +32,14 @@ func CreateRandomProposition(id int, env EnvironnementForAgent, clock *DayTimeCl
 
 	// Randomly select a building type
 	buildingTypes := []BuildingType{SchoolBuild, HospitalBuild, FactoryBuild, HomeBuild}
-	selectedType := buildingTypes[rand.Intn(len(buildingTypes))]
+	selectedType := buildingTypes[randSource.Intn(len(buildingTypes))]
 
 	// Randomly select free coordinates
-	x := rand.Intn(env.GetWidth())
-	y := rand.Intn(env.GetHeight())
+	x := randSource.Intn(env.GetWidth())
+	y := randSource.Intn(env.GetHeight())
 	for !env.IsSpotFree(Position{X: x, Y: y}) {
-		x = rand.Intn(env.GetWidth())
-		y = rand.Intn(env.GetHeight())
+		x = randSource.Intn(env.GetWidth())
+		y = randSource.Intn(env.GetHeight())
 	}
 
 	// Return the new proposition

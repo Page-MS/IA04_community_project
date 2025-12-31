@@ -17,6 +17,13 @@ type SimulationParams struct {
 	DoctorProportion   float64 `json:"doctor_proportion"`
 	ResidentProportion float64 `json:"resident_proportion"`
 
+	// Trait distribution
+	EnvironmentalistCoefficient int `json:"environmentalist_coefficient,omitempty"`
+	ParentCoefficient           int `json:"parent_coefficient,omitempty"`
+	IllCoefficient              int `json:"ill_coefficient,omitempty"`
+	AntisocialCoefficient       int `json:"antisocial_coefficient,omitempty"`
+	IndividualisteCoefficient   int `json:"individualiste_coefficient,omitempty"`
+
 	// Building configuration (optional)
 	NumHomes     int `json:"num_homes,omitempty"`
 	NumFactories int `json:"num_factories,omitempty"`
@@ -36,28 +43,43 @@ func (p SimulationParams) ToConfig() SimulationConfig {
 		TeacherProportion:  p.TeacherProportion,
 		DoctorProportion:   p.DoctorProportion,
 		ResidentProportion: p.ResidentProportion,
-		NumHomes:           p.NumHomes,
-		NumFactories:       p.NumFactories,
-		NumSchools:         p.NumSchools,
-		NumHospitals:       p.NumHospitals,
-		Seed:               p.Seed,
+
+		EnvironmentalistCoefficient: p.EnvironmentalistCoefficient,
+		ParentCoefficient:           p.ParentCoefficient,
+		IllCoefficient:              p.IllCoefficient,
+		AntisocialCoefficient:       p.AntisocialCoefficient,
+		IndividualisteCoefficient:   p.IndividualisteCoefficient,
+
+		NumHomes:     p.NumHomes,
+		NumFactories: p.NumFactories,
+		NumSchools:   p.NumSchools,
+		NumHospitals: p.NumHospitals,
+		Seed:         p.Seed,
 	}
 }
 
 func FromConfig(config SimulationConfig) SimulationParams {
 	return SimulationParams{
-		AreaWidth:          config.GridWidth,
-		AreaHeight:         config.GridHeight,
-		NumAgents:          config.NumAgents,
+		AreaWidth:  config.GridWidth,
+		AreaHeight: config.GridHeight,
+		NumAgents:  config.NumAgents,
+
 		WorkerProportion:   config.WorkerProportion,
 		TeacherProportion:  config.TeacherProportion,
 		DoctorProportion:   config.DoctorProportion,
 		ResidentProportion: config.ResidentProportion,
-		NumHomes:           config.NumHomes,
-		NumFactories:       config.NumFactories,
-		NumSchools:         config.NumSchools,
-		NumHospitals:       config.NumHospitals,
-		Seed:               config.Seed,
+
+		EnvironmentalistCoefficient: config.EnvironmentalistCoefficient,
+		ParentCoefficient:           config.ParentCoefficient,
+		IllCoefficient:              config.IllCoefficient,
+		AntisocialCoefficient:       config.AntisocialCoefficient,
+		IndividualisteCoefficient:   config.IndividualisteCoefficient,
+
+		NumHomes:     config.NumHomes,
+		NumFactories: config.NumFactories,
+		NumSchools:   config.NumSchools,
+		NumHospitals: config.NumHospitals,
+		Seed:         config.Seed,
 	}
 }
 

@@ -5,6 +5,7 @@ import (
 	sim "IA04/simulation/pkg/simulation"
 	"fmt"
 	"math/rand"
+	"slices"
 )
 
 type SimulationConfig struct {
@@ -19,6 +20,13 @@ type SimulationConfig struct {
 	DoctorProportion   float64
 	ResidentProportion float64
 
+	// Trait distribution (optional - equal distribution if 0)
+	EnvironmentalistCoefficient int
+	ParentCoefficient           int
+	IllCoefficient              int
+	AntisocialCoefficient       int
+	IndividualisteCoefficient   int
+
 	// Building configuration (optional - if 0, will auto-calculate)
 	NumHomes     int
 	NumFactories int
@@ -29,43 +37,9 @@ type SimulationConfig struct {
 	Seed int64
 }
 
-func DefaultConfig() SimulationConfig {
-	return SimulationConfig{
-		GridWidth:          15,
-		GridHeight:         15,
-		NumAgents:          200,
-		WorkerProportion:   0.25,
-		TeacherProportion:  0.25,
-		DoctorProportion:   0.25,
-		ResidentProportion: 0.25,
-		// Buildings will be auto-calculated
-		NumHomes:     0,
-		NumFactories: 0,
-		NumSchools:   0,
-		NumHospitals: 0,
-		Seed:         0,
-	}
-}
-
-func SmallTestConfig() SimulationConfig {
-	return SimulationConfig{
-		GridWidth:          10,
-		GridHeight:         10,
-		NumAgents:          50,
-		WorkerProportion:   0.4,
-		TeacherProportion:  0.2,
-		DoctorProportion:   0.2,
-		ResidentProportion: 0.2,
-		NumHomes:           5,
-		NumFactories:       2,
-		NumSchools:         1,
-		NumHospitals:       1,
-		Seed:               0,
-	}
-}
-
 type SimulationBuilder struct {
-	config SimulationConfig
+	config     SimulationConfig
+	randSource *rand.Rand
 }
 
 func NewBuilder(config SimulationConfig) *SimulationBuilder {
@@ -79,16 +53,37 @@ func NewBuilder(config SimulationConfig) *SimulationBuilder {
 		config.ResidentProportion /= total
 	}
 
-	// Set seed if specified
-	if config.Seed != 0 {
-		rand.Seed(config.Seed)
+	// Normalize Coefficients to be at least 1
+	if config.EnvironmentalistCoefficient <= 0 {
+		config.EnvironmentalistCoefficient = 1
+	}
+	if config.ParentCoefficient <= 0 {
+		config.ParentCoefficient = 1
+	}
+	if config.IllCoefficient <= 0 {
+		config.IllCoefficient = 1
+	}
+	if config.AntisocialCoefficient <= 0 {
+		config.AntisocialCoefficient = 1
+	}
+	if config.IndividualisteCoefficient <= 0 {
+		config.IndividualisteCoefficient = 1
 	}
 
-	return &SimulationBuilder{config: config}
+	// If seed is 0, use current time
+	var seed = config.Seed
+	if seed <= 0 {
+		seed = rand.Int63()
+	}
+
+	return &SimulationBuilder{
+		config:     config,
+		randSource: rand.New(rand.NewSource(seed)),
+	}
 }
 
 func (b *SimulationBuilder) Build() *sim.Simulation {
-	simu := sim.NewSimulation(b.config.GridWidth, b.config.GridHeight)
+	simu := sim.NewSimulation(b.config.GridWidth, b.config.GridHeight, b.randSource)
 
 	// Create and add buildings
 	buildings := b.createBuildings()
@@ -164,6 +159,7 @@ func (b *SimulationBuilder) createBuildings() []*com.Building {
 	return buildings
 }
 
+// createAgents generates agents based on the configuration and assigns them to buildings.
 func (b *SimulationBuilder) createAgents(simu *sim.Simulation) []*com.Agent {
 	agents := []*com.Agent{}
 
@@ -243,6 +239,7 @@ func (b *SimulationBuilder) groupBuildingsByType(buildings []*com.Building) map[
 	return groups
 }
 
+// generateAgents creates a specified number of agents of a given profession,
 func (b *SimulationBuilder) generateAgents(
 	count int,
 	profession com.Profession,
@@ -250,12 +247,13 @@ func (b *SimulationBuilder) generateAgents(
 	workplaces []*com.Building,
 ) []*com.Agent {
 	agents := make([]*com.Agent, 0, count)
+	professionTraits := b.getRandomTraitSubsetForProfession()
+	traits := b.getRandomTraitSubset(professionTraits)
 
 	for i := range count {
-		traits := b.getRandomTraitSubset()
 		baseStart := 8
 		baseEnd := 17
-		startWorkOffset := rand.Intn(3) - 1 // -1, 0 ou +1
+		startWorkOffset := b.randSource.Intn(3) - 1 // -1, 0 ou +1
 
 		agent := &com.Agent{
 			Id:            com.AgentId(fmt.Sprintf("agt_%s_%d", profession, i+1)),
@@ -268,6 +266,7 @@ func (b *SimulationBuilder) generateAgents(
 			Alive:         true,
 			WorkStartHour: baseStart + startWorkOffset,
 			WorkEndHour:   baseEnd + startWorkOffset,
+			RandSource:    b.randSource,
 		}
 
 		agents = append(agents, agent)
@@ -276,21 +275,87 @@ func (b *SimulationBuilder) generateAgents(
 	return agents
 }
 
-func (b *SimulationBuilder) getRandomTraitSubset() []com.Trait {
-	numTraits := rand.Intn(len(com.AllTraits)) + 1 // At least one trait
-	perm := rand.Perm(len(com.AllTraits))
+func (b *SimulationBuilder) getRandomTraitSubset(traitsForJob []com.Trait) []com.Trait {
+	// Get coefficients
+	coeffEnvironmentalist := b.config.EnvironmentalistCoefficient
+	if coeffEnvironmentalist <= 0 {
+		coeffEnvironmentalist = 1
+	}
+	coeffParent := b.config.ParentCoefficient
+	if coeffParent <= 0 {
+		coeffParent = 1
+	}
+	coeffIll := b.config.IllCoefficient
+	if coeffIll <= 0 {
+		coeffIll = 1
+	}
+	coeffAntisocial := b.config.AntisocialCoefficient
+	if coeffAntisocial <= 0 {
+		coeffAntisocial = 1
+	}
+	coeffIndividualiste := b.config.IndividualisteCoefficient
+	if coeffIndividualiste <= 0 {
+		coeffIndividualiste = 1
+	}
+
+	// We remove a trait randomly for each job to increase corelation of opinions between same-job agents
+	numTraits := b.randSource.Intn(len(traitsForJob)) + 1 // At least one trait
+	// We add the trait multiple times according to its coefficient
+	expandedTraits := []com.Trait{}
+	for _, trait := range traitsForJob {
+		var coeff int
+		switch trait {
+		case com.Environmentalist:
+			coeff = coeffEnvironmentalist
+		case com.Parent:
+			coeff = coeffParent
+		case com.Ill:
+			coeff = coeffIll
+		case com.Antisocial:
+			coeff = coeffAntisocial
+		case com.Individualiste:
+			coeff = coeffIndividualiste
+		default:
+			coeff = 1
+		}
+		for i := 0; i < coeff; i++ {
+			expandedTraits = append(expandedTraits, trait)
+		}
+	}
+	perm := b.randSource.Perm(len(expandedTraits))
 	traits := make([]com.Trait, 0, numTraits)
 	for i := range numTraits {
-		traits = append(traits, com.AllTraits[perm[i]])
+		// If the trait is not already present in the list, we add it
+		// Else we add the i+1 trait
+		alreadyPresent := false
+		for alreadyPresent == false && i < len(traits) {
+			if slices.Contains(traits, expandedTraits[perm[i]]) {
+				alreadyPresent = true
+			}
+			i += 1
+		}
+		traits = append(traits, expandedTraits[perm[i]])
 	}
 	return traits
 }
 
 func (b *SimulationBuilder) randomPosition() com.Position {
 	return com.Position{
-		X: rand.Intn(b.config.GridWidth),
-		Y: rand.Intn(b.config.GridHeight),
+		X: b.randSource.Intn(b.config.GridWidth),
+		Y: b.randSource.Intn(b.config.GridHeight),
 	}
+}
+
+func (b *SimulationBuilder) getRandomTraitSubsetForProfession() []com.Trait {
+	// We remove a trait from the total subset
+	var i int = b.randSource.Intn(len(com.AllTraits))
+	traits := make([]com.Trait, 0, len(com.AllTraits)-1)
+	for idx, trait := range com.AllTraits {
+		if idx != i {
+			traits = append(traits, trait)
+		}
+	}
+	return traits
 }
 
 func max(a, b int) int {

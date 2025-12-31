@@ -75,6 +75,8 @@ type Agent struct {
 	Alive       bool
 
 	LastBuildingChangeDay int
+
+	RandSource *rand.Rand
 }
 
 /** PUBLIC METHODS **/
@@ -133,7 +135,7 @@ func (a *Agent) Decide() {
 	}
 
 	a.probabilityToMakeAnObjection = a.computeProbabilityToMakeAnObjection(a.CurrentSimulationProposition)
-	var tirage = rand.Float64()
+	var tirage = a.RandSource.Float64()
 	if tirage <= a.probabilityToMakeAnObjection {
 		a.willObject = true
 		go func() {
@@ -367,7 +369,7 @@ func (a *Agent) decideObjection(proposition Proposition) Objection {
 	// We check if changing a component of the proposition lower enough the probability to make an objection
 	for objectionScore >= a.probabilityToMakeAnObjection {
 		// We try to change the building type then the coords and we see which one lower the most the objection score
-		newBuildingType := buildingTypes[rand.Intn(len(buildingTypes))]
+		newBuildingType := buildingTypes[a.RandSource.Intn(len(buildingTypes))]
 		newProposition := Proposition{
 			Id:           proposition.Id,
 			BuildingType: Building{Type: newBuildingType},
@@ -383,8 +385,8 @@ func (a *Agent) decideObjection(proposition Proposition) Objection {
 			// logProposition(objection.PropositionNouvelle)
 		}
 		newCoords := Position{
-			X: rand.Intn(10),
-			Y: rand.Intn(10),
+			X: a.RandSource.Intn(10),
+			Y: a.RandSource.Intn(10),
 		}
 		newProposition = Proposition{
 			Id:           proposition.Id,

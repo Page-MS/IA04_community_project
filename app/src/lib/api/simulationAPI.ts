@@ -3,7 +3,7 @@ import type { SimulationParams } from "$types";
 const API_BASE = "http://localhost:8080";
 
 export async function createSimulation(params: SimulationParams): Promise<void> {
-    const res = await fetch(`${API_BASE}/api/simulations/create`, {
+    const res = await fetch(`${API_BASE}/simu/create`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(params),

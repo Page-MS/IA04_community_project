@@ -155,21 +155,6 @@ func (s *Server) createSimulation(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (s *Server) getPresets(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Header().Set("Content-Type", "application/json")
-
-	presets := map[string]interface{}{
-		"default":     builder.FromConfig(builder.DefaultConfig()),
-		"quick_test":  builder.FromConfig(builder.QuickTestConfig()),
-		"small_test":  builder.FromConfig(builder.SmallTestConfig()),
-		"balanced":    builder.FromConfig(builder.BalancedConfig()),
-		"large_scale": builder.FromConfig(builder.LargeScaleConfig()),
-	}
-
-	json.NewEncoder(w).Encode(presets)
-}
-
 func (s *Server) getStatus(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	w.Header().Set("Content-Type", "application/json")
@@ -193,9 +178,8 @@ func (s *Server) Start() {
 	mux.HandleFunc("/pause", s.pauseSim)
 	mux.HandleFunc("/resume", s.resumeSim)
 
-	mux.HandleFunc("/api/simulations/create", s.createSimulation)
-	mux.HandleFunc("/api/simulations/presets", s.getPresets)
-	mux.HandleFunc("/api/simulations/status", s.getStatus)
+	mux.HandleFunc("/simu/create", s.createSimulation)
+	mux.HandleFunc("/simu/status", s.getStatus)
 
 	s.serv = &http.Server{
 		Addr:    s.port,

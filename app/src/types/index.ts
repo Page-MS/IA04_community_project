@@ -56,10 +56,19 @@ export type SimulationParams = {
     area_width: number;
     area_height: number;
     num_agents: number;
+
     worker_proportion: number;
     teacher_proportion: number;
     doctor_proportion: number;
     resident_proportion: number;
+
+    environmentalist_coefficient?: number;
+    parent_coefficient?: number;
+    ill_coefficient?: number;
+    antisocial_coefficient?: number;
+    individualiste_coefficient?: number;
+
+    seed?: string;
 }
 
 export const defaultParams: SimulationParams = {
@@ -70,6 +79,11 @@ export const defaultParams: SimulationParams = {
     teacher_proportion: 0.25,
     doctor_proportion: 0.25,
     resident_proportion: 0.25,
+    environmentalist_coefficient: 3,
+    parent_coefficient: 3,
+    ill_coefficient: 2,
+    antisocial_coefficient: 1,
+    individualiste_coefficient: 2,
 };
 
 export const presets: Record<string, SimulationParams> = {

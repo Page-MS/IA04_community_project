@@ -47,7 +47,9 @@
 {#if isOpen}
     <div
         transition:fade={{ duration: 100 }}
-        class="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50"
+        class={["fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50",
+            "text-lg text-gray-300"
+        ]}
         onclick={onClose}
         onkeydown={(e) => e.key === "Escape" && onClose()}
         role="button"
@@ -55,7 +57,10 @@
     >
         <div
             transition:fade={{ duration: 100 }}
-            class="bg-black/70 rounded-lg shadow-xl border border-gray-700/50 w-full max-w-md mx-4 p-6"
+            class={[
+                "bg-black/70 rounded-lg shadow-xl border border-gray-700/50 max-w-3xl w-full mx-4 p-6",
+                "flex flex-col gap-3"
+            ]}
             onclick={(e) => e.stopPropagation()}
             onkeydown={(e) => e.stopPropagation()}
             role="dialog"
@@ -65,7 +70,7 @@
             <!-- Header -->
             <div class="flex justify-between items-center mb-6">
                 <h2 class="text-lg font-bold text-gray-200">New Simulation</h2>
-                <button onclick={onClose} class="text-gray-400 hover:text-white">
+                <button onclick={onClose} class="text-gray-400 hover:text-white cursor-pointer">
                     <X class="w-5 h-5" />
                 </button>
             </div>
@@ -118,13 +123,56 @@
                 ] as { key, label }}
                     <div class="flex items-center gap-3">
                         <span class="text-xs text-gray-400 w-16">{label}</span>
-                        <input type="range" bind:value={params[key as keyof SimulationParams]} min="0" max="1" step="0.05"
-                            class="flex-1 h-1.5 bg-black/40 rounded appearance-none cursor-pointer" />
+                        <input type="range" bind:value={
+                            () => {
+                                return params[key as keyof SimulationParams] as number
+                            },
+                            (v: number) => {
+                                //@ts-ignore
+                                params[key as keyof SimulationParams] = v
+
+                                // Ensure total does not exceed 1
+                                const totalOther = Object.keys(params)
+                                    .filter(k => k.endsWith("_proportion") && k !== key)
+                                    .reduce((sum, k) => sum + (params[k as keyof SimulationParams] as number), 0);
+                                if (totalOther + v > 1) {
+                                    //@ts-ignore
+                                    params[key as keyof SimulationParams] = 1 - totalOther;
+                                }
+                            }
+                        } min="0" max="1" step="0.05"
+                            class="flex-1 h-1.5 bg-black/40 rounded appearance-none cursor-pointer"
+                        />
                         <span class="text-xs text-gray-500 w-10 text-right">
                             {((params[key as keyof SimulationParams] as number) * 100).toFixed(0)}%
                         </span>
                     </div>
                 {/each}
+            </div>
+
+            <!-- Trait distribution -->
+            <div>Trait distribution (coef between 0 and 10)</div>
+            <div class="space-y-2 mb-6 grid grid-cols-3 gap-3">
+                {#each [
+                    { key: "environmentalist_coefficient", label: "Environmentalist Coefficient" },
+                    { key: "parent_coefficient", label: "Parent Coefficient" },
+                    { key: "ill_coefficient", label: "Ill Coefficient" },
+                    { key: "antisocial_coefficient", label: "Antisocial Coefficient" },
+                    { key: "individualiste_coefficient", label: "Individualiste Coefficient" },
+                ] as { key, label }}
+                    <div class="flex items-center gap-3">
+                        <span class="text-xs text-gray-400 w-48">{label}</span>
+                        <input type="number" bind:value={params[key as keyof SimulationParams]} min="0" max="10"
+                            class="w-16 px-2 py-1.5 bg-black/40 border border-gray-600/50 rounded text-gray-200 text-sm" />
+                    </div>
+                {/each}
+            </div>
+
+            <!-- Seed-->
+            <div>
+                <label for="seed" class="text-xs text-gray-400">Random Seed (optional)</label>
+                <input id="seed" type="text" bind:value={params.seed}
+                    class="w-full px-2 py-1.5 bg-black/40 border border-gray-600/50 rounded text-gray-200 text-sm" />
             </div>
 
             <!-- Actions -->

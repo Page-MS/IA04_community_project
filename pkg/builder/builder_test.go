@@ -119,10 +119,6 @@ func TestSimulationParamsValidation(t *testing.T) {
 func TestPresets(t *testing.T) {
 	configs := []SimulationConfig{
 		DefaultConfig(),
-		SmallTestConfig(),
-		QuickTestConfig(),
-		BalancedConfig(),
-		LargeScaleConfig(),
 	}
 
 	for _, config := range configs {

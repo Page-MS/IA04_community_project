@@ -6,6 +6,7 @@ import (
 	env "IA04/simulation/pkg/simulation/env"
 	"encoding/json"
 	"fmt"
+	"math/rand"
 	"time"
 )
 
@@ -29,11 +30,13 @@ type Simulation struct {
 	PropositionCounter int
 	AgentsCounter      int
 	step               int
+	randSource         *rand.Rand
 }
 
-func NewSimulation(width, height int) *Simulation {
+func NewSimulation(width, height int, randSource *rand.Rand) *Simulation {
 	return &Simulation{
 		Environnement: env.NewEnvironnement(width, height),
+		randSource:    randSource,
 	}
 }
 
@@ -100,7 +103,12 @@ func (s *Simulation) HandlePropositionsLoop() {
 		envWrapper := &env.EnvForAgent{Env: s.Environnement}
 
 		// Create a new random proposition (it's daytime)
-		current := com.CreateRandomProposition(s.PropositionCounter, envWrapper, s.Environnement.DayTimeClock)
+		current := com.CreateRandomProposition(
+			s.PropositionCounter,
+			envWrapper,
+			s.Environnement.DayTimeClock,
+			s.randSource,
+		)
 		if current == nil {
 			s.PropositionCounter--
 			continue
@@ -230,9 +238,7 @@ func (s *Simulation) GetState() State {
 
 // returns the simulation state
 func (s *Simulation) GetSim() *Simulation {
-	return &Simulation{
-		Environnement: s.Environnement,
-	}
+	return s
 }
 
 // Create an EnvironnementForAgent for a specific agent
