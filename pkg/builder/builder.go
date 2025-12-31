@@ -4,6 +4,7 @@ import (
 	com "IA04/simulation/pkg/common"
 	sim "IA04/simulation/pkg/simulation"
 	"fmt"
+	"math"
 	"math/rand"
 	"slices"
 )
@@ -100,8 +101,41 @@ func (b *SimulationBuilder) Build() *sim.Simulation {
 	return simu
 }
 
+func (b *SimulationBuilder) biasedRand(max int) int {
+	u := b.randSource.Float64()
+	exponent := 0.15 // Plus petit = plus de biais vers les bosrds
+	v := math.Pow(u, exponent)
+	if b.randSource.Intn(2) == 0 {
+		// Biaiser vers le bord bas (0)
+		return int(v * float64(max))
+	} else {
+		// Biaiser vers le bord haut (max)
+		return int((1 - math.Pow(1-u, exponent)) * float64(max))
+	}
+}
+
 func (b *SimulationBuilder) createBuildings() []*com.Building {
 	buildings := []*com.Building{}
+
+	// We add trees as initial buildings on 40% of the grid spot, mainly on the borders
+	gridWidth := b.config.GridWidth
+	gridHeight := b.config.GridHeight
+	numTrees := int(float32(gridWidth*gridHeight) * 0.4)
+	addedPositions := make(map[com.Position]bool)
+
+	for len(addedPositions) < numTrees {
+		// Tirer x et y avec la distribution biaisée
+		x := b.biasedRand(gridWidth)
+		y := b.biasedRand(gridHeight)
+		pos := com.Position{X: x, Y: y}
+		if !addedPositions[pos] {
+			addedPositions[pos] = true
+			buildings = append(buildings, &com.Building{
+				Type:     com.TreeBuild,
+				Position: pos,
+			})
+		}
+	}
 
 	// Calculate building counts if not specified
 	numHomes := b.config.NumHomes

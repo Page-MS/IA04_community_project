@@ -8,6 +8,7 @@ const (
 	HospitalBuild BuildingType = "Hospital"
 	FactoryBuild  BuildingType = "Factory"
 	HomeBuild     BuildingType = "Home"
+	TreeBuild     BuildingType = "Tree"
 )
 
 type Stat string
@@ -52,6 +53,13 @@ var BuildingStats = map[BuildingType]map[Stat]float64{
 	HomeBuild: {
 		StatNoise:        10.0,
 		StatPollution:    10.0,
+		StatEducation:    20.0,
+		StatHealthcare:   20.0,
+		StatProductivity: 0.0,
+	},
+	TreeBuild: {
+		StatNoise:        -20.0,
+		StatPollution:    -50.0,
 		StatEducation:    20.0,
 		StatHealthcare:   20.0,
 		StatProductivity: 0.0,
