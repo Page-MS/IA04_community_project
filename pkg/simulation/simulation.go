@@ -153,7 +153,7 @@ func (s *Simulation) HandlePropositionsLoop() {
 			}
 
 			if firstObjection == nil {
-				// fmt.Printf("✅ Proposition %d accepted - no objections (iter %d)\n", current.Id, iter)
+				fmt.Printf("✅ Proposition %d accepted - no objections (iter %d)\n", current.Id, iter)
 				com.LogProposition(*current)
 
 				// Add the new building
@@ -178,11 +178,11 @@ func (s *Simulation) HandlePropositionsLoop() {
 			}
 
 			// Objection received → use the alternative if exists
-			// fmt.Printf("→ Received objection from agent %s for proposition %d; using proposed alternative\n",
-			// 	firstObjection.AgentId, firstObjection.PropositionInitiale.Id)
+			fmt.Printf("→ Received objection from agent %s for proposition %d; using proposed alternative\n",
+				firstObjection.AgentId, firstObjection.PropositionInitiale.Id)
 
 			if firstObjection.PropositionNouvelle == (com.Proposition{}) {
-				// fmt.Printf("   - objection did not include alternative; stopping after %d iterations\n", iter+1)
+				fmt.Printf("   - objection did not include alternative; stopping after %d iterations\n", iter+1)
 				break
 			}
 
@@ -190,10 +190,10 @@ func (s *Simulation) HandlePropositionsLoop() {
 		}
 
 		if !accepted {
-			// fmt.Printf("❌ Proposition %d ultimately rejected after %d iterations\n", current.Id, iter)
+			fmt.Printf("❌ Proposition %d ultimately rejected after %d iterations\n", current.Id, iter)
 		}
 
-		// fmt.Printf("Agents similarity: %.2f\n", s.ComputeAgentsSimilarity())
+		fmt.Printf("Agents similarity: %.2f\n", s.ComputeAgentsSimilarity())
 
 		// Cleanup: remove dead agents and empty buildings
 		s.Environnement.RemoveDeadAgents()

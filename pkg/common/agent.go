@@ -291,9 +291,7 @@ func (a *Agent) getTraitObjectionScore(trait Trait, proposition Proposition) flo
 		default:
 			continue
 		}
-		var value float64
-		// fmt.Sscanf(valueStr, "%f", &value)
-		score += value * buildingStatValue / 100.0
+		score += buildingStatValue / 100.0
 	}
 	// Ponderate score by closeness to the agent
 	// The closer the proposition is, the higher the score
@@ -341,8 +339,9 @@ func (a *Agent) computeProbabilityToMakeAnObjection(proposition Proposition) flo
 	}
 	score = score / float64(len(a.Traits))
 	// Influenced by the mean of the probability to object of nearby agents
-	// fmt.Printf("Total objection score before taking into account nearby agents for agent %s is %f\n", a.Id, score)
+	fmt.Printf("Total objection score before taking into account nearby agents for agent %s is %f\n", a.Id, score)
 	if a.NbAgentsPerçus > 0 {
+		fmt.Printf("Nombre d'agents percus : %d\n", a.NbAgentsPerçus)
 		var nearbyScore float64
 		for _, other := range a.AgentsCroises {
 			nearbyScore += other.probabilityToMakeAnObjection
@@ -350,12 +349,12 @@ func (a *Agent) computeProbabilityToMakeAnObjection(proposition Proposition) flo
 		nearbyScore = nearbyScore / float64(a.NbAgentsPerçus)
 		score = (score + nearbyScore)
 	}
-	// fmt.Printf("Total objection score for agent %s is %f\n", a.Id, score)
+	fmt.Printf("Total objection score for agent %s is %f\n", a.Id, score)
 	return score
 }
 
 func (a *Agent) decideObjection(proposition Proposition) Objection {
-	// logProposition(proposition)
+	LogProposition(proposition)
 	var objection = Objection{
 		Id:                  ObjectionId(a.Id),
 		PropositionInitiale: proposition,
@@ -366,9 +365,9 @@ func (a *Agent) decideObjection(proposition Proposition) Objection {
 	buildingTypes := []BuildingType{SchoolBuild, HospitalBuild, FactoryBuild}
 
 	var objectionScore = a.probabilityToMakeAnObjection
-	// We check if changing a component of the proposition lower enough the probability to make an objection
-	for objectionScore >= a.probabilityToMakeAnObjection {
-		// We try to change the building type then the coords and we see which one lower the most the objection score
+	// We check if changing a component of the proposition can lower the probability to make an objection
+	for i := 0; i < 10; i++ { // Limit attempts to prevent infinite loop
+		// We try to change the building type then the coords and see which one lowers the objection score more
 		newBuildingType := buildingTypes[a.RandSource.Intn(len(buildingTypes))]
 		newProposition := Proposition{
 			Id:           proposition.Id,
@@ -381,8 +380,7 @@ func (a *Agent) decideObjection(proposition Proposition) Objection {
 		if newObjectionScore < objectionScore {
 			objectionScore = newObjectionScore
 			objection.PropositionNouvelle = newProposition
-			a.probabilityToMakeAnObjection = objectionScore
-			// logProposition(objection.PropositionNouvelle)
+			// LogProposition(objection.PropositionNouvelle)
 		}
 		newCoords := Position{
 			X: a.RandSource.Intn(10),
@@ -395,12 +393,11 @@ func (a *Agent) decideObjection(proposition Proposition) Objection {
 			Coords:       newCoords,
 		}
 		newObjectionScore = a.computeProbabilityToMakeAnObjection(newProposition)
-		// fmt.Printf("Agent %s: New objection score after changing coords: %f\n", a.Id, newObjectionScore)
+		fmt.Printf("Agent %s: New objection score after changing coords: %f\n", a.Id, newObjectionScore)
 		if newObjectionScore < objectionScore {
 			objectionScore = newObjectionScore
 			objection.PropositionNouvelle = newProposition
-			a.probabilityToMakeAnObjection = objectionScore
-			// logProposition(objection.PropositionNouvelle)
+			// LogProposition(objection.PropositionNouvelle)
 		}
 
 	}
