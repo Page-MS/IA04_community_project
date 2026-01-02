@@ -6,6 +6,7 @@ import (
 	env "IA04/simulation/pkg/simulation/env"
 	"encoding/json"
 	"fmt"
+	"math"
 	"math/rand"
 	"time"
 )
@@ -279,7 +280,8 @@ func (s *Simulation) ComputeSimilarityBetweenAgents(agentA, agentB *com.Agent) f
 		matchingTraits++
 	}
 	// Same if the live in the same building
-	if agentA.Home == agentB.Home {
+	var distance = math.Pow(float64(agentA.Home.Position.X-agentB.Home.Position.X), 2) + math.Pow(float64(agentA.Home.Position.Y-agentB.Home.Position.Y), 2)
+	if distance <= 5 {
 		matchingTraits++
 	}
 	if totalTraits == 0 {

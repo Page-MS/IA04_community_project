@@ -218,10 +218,10 @@ func (a *Agent) ProcessThatPropositionWasAccepted() {
 	switch {
 	case a.AnnoyanceLevel < 0.25:
 		a.Mood = Happy
-		a.AnnoyanceLevel *= 0.5
+		a.AnnoyanceLevel *= 0.25
 	case a.AnnoyanceLevel < 0.5:
 		a.Mood = Neutral
-		a.AnnoyanceLevel *= 0.75
+		a.AnnoyanceLevel *= 0.5
 	case a.AnnoyanceLevel < 0.75:
 		a.Mood = Sad
 		a.AnnoyanceLevel *= 0.9

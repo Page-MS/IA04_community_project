@@ -282,7 +282,6 @@ func (b *SimulationBuilder) generateAgents(
 ) []*com.Agent {
 	agents := make([]*com.Agent, 0, count)
 	professionTraits := b.getRandomTraitSubsetForProfession()
-	traits := b.getRandomTraitSubset(professionTraits)
 
 	for i := range count {
 		baseStart := 8
@@ -292,7 +291,7 @@ func (b *SimulationBuilder) generateAgents(
 		agent := &com.Agent{
 			Id:            com.AgentId(fmt.Sprintf("agt_%s_%d", profession, i+1)),
 			Name:          fmt.Sprintf("%s %d", profession, i+1),
-			Traits:        traits,
+			Traits:        b.getRandomTraitSubset(professionTraits),
 			Profession:    profession,
 			Home:          homes[i%len(homes)],
 			Work:          workplaces[i%len(workplaces)],
@@ -381,15 +380,18 @@ func (b *SimulationBuilder) randomPosition() com.Position {
 }
 
 func (b *SimulationBuilder) getRandomTraitSubsetForProfession() []com.Trait {
-	// We remove a trait from the total subset
+	// We remove 2 traits from the total subset
 	var i int = b.randSource.Intn(len(com.AllTraits))
+	var j int = b.randSource.Intn(len(com.AllTraits))
 	traits := make([]com.Trait, 0, len(com.AllTraits)-1)
 	for idx, trait := range com.AllTraits {
-		if idx != i {
+		if idx != i && idx != j {
 			traits = append(traits, trait)
 		}
 	}
+	fmt.Printf("traits %s", traits)
 	return traits
+
 }
 
 func max(a, b int) int {
