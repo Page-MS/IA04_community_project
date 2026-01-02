@@ -58,12 +58,13 @@ type Agent struct {
 	NbAgentsPerçus int
 	AgentsCroises  []*Agent
 
-	willObject                   bool
-	probabilityToMakeAnObjection float64
-	AnnoyanceLevel               float64
-	CurrentSimulationProposition Proposition
-	objection                    Objection
-	pos                          *Position
+	willObject                            bool
+	individualProportionToMakeAnObjection float64
+	probabilityToMakeAnObjection          float64
+	AnnoyanceLevel                        float64
+	CurrentSimulationProposition          Proposition
+	objection                             Objection
+	pos                                   *Position
 
 	Home *Building
 	Work *Building
@@ -96,7 +97,7 @@ func (a *Agent) Start() {
 			select {
 			case e := <-a.ActCh:
 				a.Percept(e)
-				a.Decide()
+				a.Decide(e)
 				a.Act(e)
 			case <-a.stopCh:
 				return
@@ -128,18 +129,18 @@ func (a *Agent) Percept(e EnvironnementForAgent) {
 }
 
 // Decide processes the agent's decision-making logic
-func (a *Agent) Decide() {
+func (a *Agent) Decide(e EnvironnementForAgent) {
 
 	if !a.Alive {
 		return
 	}
 
-	a.probabilityToMakeAnObjection = a.computeProbabilityToMakeAnObjection(a.CurrentSimulationProposition)
+	a.individualProportionToMakeAnObjection, a.probabilityToMakeAnObjection = a.computeProbabilityToMakeAnObjection(a.CurrentSimulationProposition)
 	var tirage = a.RandSource.Float64()
 	if tirage <= a.probabilityToMakeAnObjection {
 		a.willObject = true
 		go func() {
-			a.objection = a.decideObjection(a.CurrentSimulationProposition)
+			a.objection = a.decideObjection(a.CurrentSimulationProposition, e)
 
 			// TODO: refacto avec un select + timeout
 			select {
@@ -217,10 +218,10 @@ func (a *Agent) ProcessThatPropositionWasAccepted() {
 	switch {
 	case a.AnnoyanceLevel < 0.25:
 		a.Mood = Happy
-		a.AnnoyanceLevel *= 0.5
+		a.AnnoyanceLevel *= 0.25
 	case a.AnnoyanceLevel < 0.5:
 		a.Mood = Neutral
-		a.AnnoyanceLevel *= 0.75
+		a.AnnoyanceLevel *= 0.5
 	case a.AnnoyanceLevel < 0.75:
 		a.Mood = Sad
 		a.AnnoyanceLevel *= 0.9
@@ -291,9 +292,7 @@ func (a *Agent) getTraitObjectionScore(trait Trait, proposition Proposition) flo
 		default:
 			continue
 		}
-		var value float64
-		// fmt.Sscanf(valueStr, "%f", &value)
-		score += value * buildingStatValue / 100.0
+		score += buildingStatValue / 100.0
 	}
 	// Ponderate score by closeness to the agent
 	// The closer the proposition is, the higher the score
@@ -331,31 +330,33 @@ func (a *Agent) getTraitObjectionScore(trait Trait, proposition Proposition) flo
 	return score
 }
 
-func (a *Agent) computeProbabilityToMakeAnObjection(proposition Proposition) float64 {
+func (a *Agent) computeProbabilityToMakeAnObjection(proposition Proposition) (float64, float64) {
 	var score float64
 	for _, i := range a.Traits {
 		score += a.getTraitObjectionScore(i, proposition)
 	}
 	if score < 0.0 {
-		return 0.0
+		return 0.0, 0.0
 	}
-	score = score / float64(len(a.Traits))
+	var IndividualScore = score / float64(len(a.Traits))
 	// Influenced by the mean of the probability to object of nearby agents
-	// fmt.Printf("Total objection score before taking into account nearby agents for agent %s is %f\n", a.Id, score)
+	// fmt.Printf("Total objection score before taking into account nearby agents for agent %s is %f\n", a.Id, IndividualScore)
+
 	if a.NbAgentsPerçus > 0 {
+		//fmt.Printf("Nombre d'agents percus : %d\n", a.NbAgentsPerçus)
 		var nearbyScore float64
 		for _, other := range a.AgentsCroises {
-			nearbyScore += other.probabilityToMakeAnObjection
+			nearbyScore += other.individualProportionToMakeAnObjection
 		}
 		nearbyScore = nearbyScore / float64(a.NbAgentsPerçus)
-		score = (score + nearbyScore)
+		score = (IndividualScore + nearbyScore)
 	}
-	// fmt.Printf("Total objection score for agent %s is %f\n", a.Id, score)
-	return score
+	//fmt.Printf("Total objection score for agent %s is %f\n", a.Id, score)
+	return IndividualScore, score
 }
 
-func (a *Agent) decideObjection(proposition Proposition) Objection {
-	// logProposition(proposition)
+func (a *Agent) decideObjection(proposition Proposition, e EnvironnementForAgent) Objection {
+	LogProposition(proposition)
 	var objection = Objection{
 		Id:                  ObjectionId(a.Id),
 		PropositionInitiale: proposition,
@@ -365,44 +366,35 @@ func (a *Agent) decideObjection(proposition Proposition) Objection {
 	// Available building types to choose from
 	buildingTypes := []BuildingType{SchoolBuild, HospitalBuild, FactoryBuild}
 
-	var objectionScore = a.probabilityToMakeAnObjection
-	// We check if changing a component of the proposition lower enough the probability to make an objection
-	for objectionScore >= a.probabilityToMakeAnObjection {
-		// We try to change the building type then the coords and we see which one lower the most the objection score
+	var bestScore = a.probabilityToMakeAnObjection
+	var bestProposition *Proposition
+
+	// Create 10 new alternative propositions and pick the one with the lower objection score
+	for i := 0; i < 10; i++ {
 		newBuildingType := buildingTypes[a.RandSource.Intn(len(buildingTypes))]
-		newProposition := Proposition{
+		newCoords := Position{
+			X: a.RandSource.Intn(e.GetWidth()),
+			Y: a.RandSource.Intn(e.GetHeight()),
+		}
+		newProp := Proposition{
 			Id:           proposition.Id,
 			BuildingType: Building{Type: newBuildingType},
 			Kind:         proposition.Kind,
-			Coords:       proposition.Coords,
-		}
-		newObjectionScore := a.computeProbabilityToMakeAnObjection(newProposition)
-		// fmt.Printf("Agent %s: New objection score after changing building type: %f\n", a.Id, newObjectionScore)
-		if newObjectionScore < objectionScore {
-			objectionScore = newObjectionScore
-			objection.PropositionNouvelle = newProposition
-			a.probabilityToMakeAnObjection = objectionScore
-			// logProposition(objection.PropositionNouvelle)
-		}
-		newCoords := Position{
-			X: a.RandSource.Intn(10),
-			Y: a.RandSource.Intn(10),
-		}
-		newProposition = Proposition{
-			Id:           proposition.Id,
-			BuildingType: proposition.BuildingType,
-			Kind:         proposition.Kind,
 			Coords:       newCoords,
 		}
-		newObjectionScore = a.computeProbabilityToMakeAnObjection(newProposition)
-		// fmt.Printf("Agent %s: New objection score after changing coords: %f\n", a.Id, newObjectionScore)
-		if newObjectionScore < objectionScore {
-			objectionScore = newObjectionScore
-			objection.PropositionNouvelle = newProposition
-			a.probabilityToMakeAnObjection = objectionScore
-			// logProposition(objection.PropositionNouvelle)
+		_, newScore := a.computeProbabilityToMakeAnObjection(newProp)
+		//fmt.Printf("Agent %s: Alternative %d - objection score: %f\n", a.Id, i+1, newScore)
+		if newScore < bestScore {
+			bestScore = newScore
+			bestProposition = &newProp
 		}
+	}
+	//fmt.Printf("Agent %s: FINAL ALTERNATIVE CHOSEN - objection score: %f\n", a.Id, bestScore)
+	LogProposition(objection.PropositionNouvelle)
 
+	if bestProposition != nil {
+		objection.PropositionNouvelle = *bestProposition
+		LogProposition(objection.PropositionNouvelle)
 	}
 
 	return objection
