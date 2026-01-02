@@ -340,21 +340,18 @@ func (a *Agent) computeProbabilityToMakeAnObjection(proposition Proposition) (fl
 	}
 	var IndividualScore = score / float64(len(a.Traits))
 	// Influenced by the mean of the probability to object of nearby agents
-	fmt.Printf("Total objection score before taking into account nearby agents for agent %s is %f\n", a.Id, IndividualScore)
+	// fmt.Printf("Total objection score before taking into account nearby agents for agent %s is %f\n", a.Id, IndividualScore)
 
 	if a.NbAgentsPerçus > 0 {
-		fmt.Printf("Nombre d'agents percus : %d\n", a.NbAgentsPerçus)
+		//fmt.Printf("Nombre d'agents percus : %d\n", a.NbAgentsPerçus)
 		var nearbyScore float64
-		var i int
 		for _, other := range a.AgentsCroises {
 			nearbyScore += other.individualProportionToMakeAnObjection
-			i++
 		}
-		fmt.Printf("Nombre d'agents percus : %d      i: %d\n", a.NbAgentsPerçus, i)
 		nearbyScore = nearbyScore / float64(a.NbAgentsPerçus)
 		score = (IndividualScore + nearbyScore)
 	}
-	fmt.Printf("Total objection score for agent %s is %f\n", a.Id, score)
+	//fmt.Printf("Total objection score for agent %s is %f\n", a.Id, score)
 	return IndividualScore, score
 }
 
@@ -386,13 +383,13 @@ func (a *Agent) decideObjection(proposition Proposition, e EnvironnementForAgent
 			Coords:       newCoords,
 		}
 		_, newScore := a.computeProbabilityToMakeAnObjection(newProp)
-		fmt.Printf("Agent %s: Alternative %d - objection score: %f\n", a.Id, i+1, newScore)
+		//fmt.Printf("Agent %s: Alternative %d - objection score: %f\n", a.Id, i+1, newScore)
 		if newScore < bestScore {
 			bestScore = newScore
 			bestProposition = &newProp
 		}
 	}
-	fmt.Printf("Agent %s: FINAL ALTERNATIVE CHOSEN - objection score: %f\n", a.Id, bestScore)
+	//fmt.Printf("Agent %s: FINAL ALTERNATIVE CHOSEN - objection score: %f\n", a.Id, bestScore)
 	LogProposition(objection.PropositionNouvelle)
 
 	if bestProposition != nil {
