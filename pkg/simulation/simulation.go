@@ -272,7 +272,16 @@ func (s *Simulation) ComputeSimilarityBetweenAgents(agentA, agentB *com.Agent) f
 			}
 		}
 	}
-
+	//for the profession and habitation
+	totalTraits += 2
+	// If the job of the agents is the same we add a bonus to the similarity
+	if agentA.Profession == agentB.Profession {
+		matchingTraits++
+	}
+	// Same if the live in the same building
+	if agentA.Home == agentB.Home {
+		matchingTraits++
+	}
 	if totalTraits == 0 {
 		return 0.0
 	}
