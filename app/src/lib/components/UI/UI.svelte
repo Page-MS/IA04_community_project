@@ -34,11 +34,16 @@
         ]}
     >
         {#if selectionStore.getSelectedAgent()}
-            {@const id = selectionStore.getSelectedAgent()!.id}
-            <SelectedAgent
-                agent={selectionStore.getSelectedAgent()!}
-                pos={grid.agent_positions[id]}
-            />
+            {@const agt = selectionStore.getSelectedAgent()}
+            {@const agent = simu.env.agents.find(a => a.id === agt?.id)}
+            {#if agent}
+                <SelectedAgent
+                    agent={agent}
+                    pos={grid.agent_positions[agent.id]}
+                />
+            {:else}
+                <div class="text-red-500">L'agent {agt?.name} a quitté la simulation</div>
+            {/if}
         {:else if selectionStore.getSelectedCell()}
             {@const { x, y } = selectionStore.getSelectedCell()!}
             {@const cell = grid.cells[y][x]}
