@@ -131,6 +131,7 @@ func (b *SimulationBuilder) createBuildings() []*com.Building {
 		if !addedPositions[pos] {
 			addedPositions[pos] = true
 			buildings = append(buildings, &com.Building{
+				Id:       b.config.NumAgents + len(buildings) + 1,
 				Type:     com.TreeBuild,
 				Position: pos,
 			})
@@ -161,6 +162,7 @@ func (b *SimulationBuilder) createBuildings() []*com.Building {
 	// Create homes
 	for range numHomes {
 		buildings = append(buildings, &com.Building{
+			Id:       len(buildings) + 1,
 			Type:     com.HomeBuild,
 			Position: b.randomPosition(),
 		})
@@ -169,6 +171,7 @@ func (b *SimulationBuilder) createBuildings() []*com.Building {
 	// Create factories
 	for range numFactories {
 		buildings = append(buildings, &com.Building{
+			Id:       len(buildings) + 1,
 			Type:     com.FactoryBuild,
 			Position: b.randomPosition(),
 		})
@@ -177,6 +180,7 @@ func (b *SimulationBuilder) createBuildings() []*com.Building {
 	// Create schools
 	for range numSchools {
 		buildings = append(buildings, &com.Building{
+			Id:       len(buildings) + 1,
 			Type:     com.SchoolBuild,
 			Position: b.randomPosition(),
 		})
@@ -185,6 +189,7 @@ func (b *SimulationBuilder) createBuildings() []*com.Building {
 	// Create hospitals
 	for range numHospitals {
 		buildings = append(buildings, &com.Building{
+			Id:       len(buildings) + 1,
 			Type:     com.HospitalBuild,
 			Position: b.randomPosition(),
 		})

@@ -111,6 +111,16 @@ func (e *Environnement) TreeAtPos(pos com.Position) bool {
 	return false
 }
 
+func (e *Environnement) GetNextBuildingID() int {
+	maxID := 0
+	for _, b := range e.Buildings {
+		if b.Id > maxID {
+			maxID = b.Id
+		}
+	}
+	return maxID + 1
+}
+
 /** Building management methods **/
 
 // Will add a building to the environment and update the grid accordingly

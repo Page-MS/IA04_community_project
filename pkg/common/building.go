@@ -14,6 +14,7 @@ const (
 type Stat string
 
 type Building struct {
+	Id       int
 	Type     BuildingType
 	Position Position
 	New      bool // Indicates if the building is newly constructed

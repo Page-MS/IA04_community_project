@@ -1,3 +1,5 @@
+import type { SvelteMap } from "svelte/reactivity";
+
 interface Position {
     x: number;
     y: number;
@@ -14,7 +16,9 @@ export interface Agent {
     annoyance_level?: number;
 }
 export interface Building {
+    Id: number;
     Type: string;
+    Position: Position;
 }
 interface Grid {
     width: number;
@@ -50,6 +54,14 @@ export type Simu = {
     step: number;
     similarity: number;
 }
+
+export type Differences = {
+    createdBuildings?: Building[];
+    destroyedBuildings?: Building[];
+    newAgents?: Agent[];
+    leavingAgents?: Agent[];
+}
+export type DifferenceMap = SvelteMap<number, Differences>;
 
 // Simulation configuration
 export type SimulationParams = {
@@ -88,7 +100,31 @@ export const defaultParams: SimulationParams = {
 
 export const presets: Record<string, SimulationParams> = {
     default: defaultParams,
-    quick_test: { area_width: 8, area_height: 8, num_agents: 20, worker_proportion: 0.5, teacher_proportion: 0.25, doctor_proportion: 0.15, resident_proportion: 0.1 },
-    balanced: { area_width: 20, area_height: 20, num_agents: 300, worker_proportion: 0.25, teacher_proportion: 0.25, doctor_proportion: 0.25, resident_proportion: 0.25 },
-    large: { area_width: 30, area_height: 30, num_agents: 500, worker_proportion: 0.35, teacher_proportion: 0.25, doctor_proportion: 0.2, resident_proportion: 0.2 },
+    quick_test: { 
+        area_width: 8, 
+        area_height: 8, 
+        num_agents: 20, 
+        worker_proportion: 0.5, 
+        teacher_proportion: 0.25, 
+        doctor_proportion: 0.15, 
+        resident_proportion: 0.1,
+    },
+    balanced: { 
+        area_width: 20, 
+        area_height: 20, 
+        num_agents: 300, 
+        worker_proportion: 0.25, 
+        teacher_proportion: 0.25, 
+        doctor_proportion: 0.25, 
+        resident_proportion: 0.25, 
+    },
+    large: { 
+        area_width: 30, 
+        area_height: 30, 
+        num_agents: 500, 
+        worker_proportion: 0.35, 
+        teacher_proportion: 0.25, 
+        doctor_proportion: 0.2, 
+        resident_proportion: 0.2, 
+    },
 };

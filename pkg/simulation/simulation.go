@@ -148,6 +148,7 @@ func (s *Simulation) handleSingleProposition() {
 
 			// Add the new building
 			building := &com.Building{
+				Id:       s.Environnement.GetNextBuildingID(),
 				Type:     current.BuildingType.Type,
 				Position: current.Coords,
 				New:      true,
