@@ -16,11 +16,13 @@ Simulation multi-agents dans un environnement avec bâtiments, professions et tr
 
 ## Lancer la simulation
 
-### Backend (Go)
+Il faut ouvrir **2 terminaux** :  
+
+1. **Backend / Simulation** 
 ```bash
 go run cmd/main.go
 ```
-### Frontend (Web)
+1. **Frontend / Web App** 
 ```bash
 cd app/
 pnpm install # or yarn/pnpm install
