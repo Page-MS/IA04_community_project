@@ -17,9 +17,12 @@
 
     let diffMap: DifferenceMap = $state(new SvelteMap());
 
+
     let error = $state(false);
 
     const stream = new EventSource("http://localhost:8080/simu-state");
+
+    // Entry point for simulation updates
     stream.onmessage = (e) => {
         const data: { data: Simu } = JSON.parse(e.data);
         error = false;
@@ -38,6 +41,7 @@
             history.shift();
         }
 
+        // Update history and diff map
         if (history.at(-1)?.step !== data.data.step) {
             history.push(data.data);
 

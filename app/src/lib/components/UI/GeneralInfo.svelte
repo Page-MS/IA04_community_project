@@ -1,14 +1,13 @@
 <script lang="ts">
     import { agentColorMap } from "$lib/stores/AgentInstance.svelte";
     import type { DifferenceMap, Simu } from "$types";
+    import Propositions from "./Propositions.svelte";
 
     interface Props {
         simu: Simu;
         diffMap: DifferenceMap;
     }
     let { simu, diffMap }: Props = $props();
-
-    $inspect(diffMap);
 
     let selectedStep: number | null = $state(null);
 </script>
@@ -40,14 +39,22 @@
         {/each}
     </div>
 
+    <!-- Propositions section -->
+    <div class="mt-2 w-full">
+        <Propositions propositions={simu.propositions ?? []} />
+    </div>
+
     <div
-        class="h-full overflow-auto mt-1 text-xs flex flex-col items-start gap-1"
+        class={["h-full overflow-auto mt-1 text-xs flex flex-col gap-1",
+            "w-full"
+        ]}
     >
         {#each diffMap
             .entries()
             .toArray()
             .filter(([, value]) => value.createdBuildings || value.destroyedBuildings || value.newAgents || value.leavingAgents)
-            .sort((a, b) => b[0] - a[0]) as [key, value]}
+            .sort((a, b) => b[0] - a[0])
+        as [key, value] (key)}
             <button
                 class="py-1 border-b border-gray-600"
                 onclick={() => {
@@ -77,9 +84,12 @@
 
     {#if selectedStep !== null}
         {@const stepData = diffMap.get(selectedStep)}
-        <div class="mt-2 overflow-auto min-h-40 max-h-60 w-full p-2 bg-black/70 rounded-lg">
-            {#if stepData}
-                <div class="text-xs">
+        {#if stepData}
+            <div
+                class={["mt-2 overflow-auto min-h-40 max-h-60 w-full p-2 bg-black/70 rounded-lg",
+                    "text-xs flex flex-col justify-center"
+                ]}
+            >
                     <div class="font-semibold mb-1">
                         Details for Step {selectedStep}
                     </div>
@@ -143,13 +153,12 @@
                                     {agent.mood}
                                 </div>
                                 <div>
-                                    {agent.annoyance_level}
+                                    Gêne : {agent.annoyance_level?.toFixed(2)}
                                 </div>
                             {/each}
                         </div>
                     {/if}
-                </div>
-            {/if}
-        </div>
+            </div>
+        {/if}
     {/if}
 </div>

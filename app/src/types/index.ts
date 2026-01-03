@@ -47,10 +47,30 @@ export interface Env {
     day_time_clock: DayTimeClock
 }
 
+export type Proposition = {
+    id: number;
+    building_type: Building;
+    coords: Position;
+    kind: number;
+}
+
+export type Objection = {
+    id: string;
+    proposition_initiale: Proposition;
+    proposition_nouvelle: Proposition;
+    agent_id: string;
+}
+
+export type PropositionTurn = {
+    proposition: Proposition;
+    objections: Objection[];
+}
+
 export type Simu = {
     env: Env;
     state: "running" | "paused" | "stopped";
     proposition_counter: number;
+    propositions: PropositionTurn[];
     step: number;
     similarity: number;
 }
