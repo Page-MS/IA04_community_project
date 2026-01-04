@@ -1,8 +1,12 @@
-# IA04 Community Project
+# Simulation des conséquences de la décision par consentement dans des communautés.
 
-Simulation multi-agents dans un environnement avec bâtiments, professions et traits de personnalité. Chaque agent a une maison, un travail et des comportements influencés par ses traits.  
+Cette simulation multi-agents vise à saisir les conséquences qu'auraient la mise en place d'un système de décision par consentement automatisé dans des communauté de différentes dimmensions et caractéristiques. 
 
-![image](https://github.com/user-attachments/assets/539e0932-9d4b-4dd1-bc37-e2ad8cffedb6)
+Les agents intéragissent dans un environnement de taille variaibles avec différents bâtiments, professions et traits de personnalité. Chaque agent a une maison, un travail et des comportements influencés par ses traits.
+
+Les agents font périodiquement des propositions influençant la vie de la communauté (par exemple, la construction d'une école). Leur processus de décision suit ensuite le procédé de décision par consentement automatisé. 
+
+Les agents peuvent ainsi faire des objections. Ces dernières adviennent en fonction des traits de l'agent (par exemple une attention à l'environnement), de la proximité de son domicile et de son travail à la dite proposition mais aussi de l'avis des agents qu'iel croise au sein de la simulation.
 
 ---
 
@@ -47,3 +51,11 @@ IA04_community_project/
 ├─ pkg/builder/ # configuration et génération simulation
 └─ app/ # interface web pour visualiser la simulation
 ```
+
+# Conclusions 
+
+* La décision par consentement semble à grande échelle favoriser l’entre-soi (milieux sociaux, valeurs, etc). Ceci est observé par une similarité croissante des agents.
+* Avoir une disproportion d’un groupe amène soit à pousser tout les autres à quitter la simulation soit à un effet “de bulle” auto-entretenant leur négativité les amenant eux à partir
+* Le système d’objections ne permet pas nécessairement de démocratie plus “directe” sans des instances de discussions, de médiation et de partage de savoirs
+
+Ainsi, la mise en place d'un système informatique de décision par consentement pour des communauté de plusieurs centaines d'inidividus semble présenter des propriétés néfastes. Pour rendre ce système viable, il devrait être accompagné d'instances de discussions, médiation et de partage de connaissance pour accompagner le processus de décision.
