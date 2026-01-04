@@ -22,7 +22,7 @@ func main() {
 	go prt.Start()
 
 	// Listen for new simulation creation requests
-	go func() {
+	func() {
 		// Start simulation
 		fmt.Println("Starting simulation...")
 		simu.Start()
@@ -34,7 +34,5 @@ func main() {
 			go simu.Start()
 		}
 	}()
-
-	fmt.Scanln()
 	fmt.Println("Simulation ended.")
 }
