@@ -2,6 +2,9 @@
 
 Cette simulation multi-agents vise à saisir les conséquences qu'auraient la mise en place d'un système de décision par consentement automatisé dans des communauté de différentes dimmensions et caractéristiques. 
 
+<img width="1841" height="948" alt="Capture d’écran du 2026-01-04 14-07-33" src="https://github.com/user-attachments/assets/a814283b-ae68-4c1b-9815-fe6f4c109f86" />
+
+
 Les agents intéragissent dans un environnement de taille variaibles avec différents bâtiments, professions et traits de personnalité. Chaque agent a une maison, un travail et des comportements influencés par ses traits.
 
 Les agents font périodiquement des propositions influençant la vie de la communauté (par exemple, la construction d'une école). Leur processus de décision suit ensuite le procédé de décision par consentement automatisé. 
