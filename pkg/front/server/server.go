@@ -114,6 +114,12 @@ func (s *Server) stopSim(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte("Simulation stopped"))
 }
 
+func (s *Server) stepSim(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Access-Control-Allow-Origin", "*")
+	s.GetSimulation().Step()
+	w.Write([]byte("Simulation stepped"))
+}
+
 func (s *Server) createSimulation(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	w.Header().Set("Content-Type", "application/json")
@@ -177,6 +183,7 @@ func (s *Server) Start() {
 	mux.HandleFunc("/stop", s.stopSim)
 	mux.HandleFunc("/pause", s.pauseSim)
 	mux.HandleFunc("/resume", s.resumeSim)
+	mux.HandleFunc("/step", s.stepSim)
 
 	mux.HandleFunc("/simu/create", s.createSimulation)
 	mux.HandleFunc("/simu/status", s.getStatus)
