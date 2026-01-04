@@ -312,6 +312,9 @@ func (s *Simulation) ComputeAgentsSimilarity() float64 {
 	totalSimilarity := 0.0
 	agents := s.Environnement.GetAllAgents()
 	numComparisons := 0
+	if len(agents) == 1 {
+		return 1.0
+	}
 
 	for i := 0; i < len(agents); i++ {
 		for j := i + 1; j < len(agents); j++ {
@@ -326,4 +329,3 @@ func (s *Simulation) ComputeAgentsSimilarity() float64 {
 	}
 	return totalSimilarity / float64(numComparisons)
 }
-
