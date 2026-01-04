@@ -1,0 +1,12 @@
+services:
+  simu:
+    build: .
+    ports:
+      - "8080:8080"
+  front:
+    build:
+      context: ./app
+    ports:
+      - "3000:3000"
+    depends_on:
+      - simu
