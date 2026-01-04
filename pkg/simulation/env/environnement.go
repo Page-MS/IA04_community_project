@@ -5,6 +5,7 @@ import (
 	"IA04/simulation/pkg/common/consts"
 	"IA04/simulation/pkg/grid"
 	"encoding/json"
+	"fmt"
 )
 
 type Environnement struct {
@@ -12,6 +13,10 @@ type Environnement struct {
 	Agents       []*com.Agent
 	Buildings    []*com.Building // All buildings in the environment
 	DayTimeClock *com.DayTimeClock
+
+	// Pour round-robin
+	RoundRobinIndices map[com.BuildingType]int
+
 }
 
 func NewEnvironnement(width, height int) *Environnement {
@@ -23,6 +28,7 @@ func NewEnvironnement(width, height int) *Environnement {
 		DayTimeClock: c,
 		Agents:       []*com.Agent{},
 		Buildings:    []*com.Building{},
+		RoundRobinIndices: make(map[com.BuildingType]int),
 	}
 }
 
@@ -226,70 +232,71 @@ func (e *Environnement) RemoveEmptyBuildings() {
 	e.Buildings = remaining
 }
 
-// UpdateBuildingsForAgents parcourt tous les agents et leur attribue un Home et Work disponibles
-func (e *Environnement) UpdateBuildingsForAgents(currentDay int) {
+
+
+// Retourne tous les bâtiments d'un type donné
+func (e *Environnement) GetBuildingsByType(bType com.BuildingType) []*com.Building {
+	builds := []*com.Building{}
+	for _, b := range e.Buildings {
+		if b.Type == bType {
+			builds = append(builds, b)
+		}
+	}
+	return builds
+}
+
+// Mise à jour des bâtiments avec round-robin 
+func (e *Environnement) UpdateBuildingsForAgents() {
+	// Group buildings par type
+	buildingGroups := make(map[com.BuildingType][]*com.Building)
+	for _, b := range e.Buildings {
+		buildingGroups[b.Type] = append(buildingGroups[b.Type], b)
+	}
+
 	for _, agent := range e.Agents {
 		if !agent.Alive {
 			continue
 		}
+		
 
-		// Skip if the agent is still within the cooldown period = 3 days
-		if currentDay-agent.LastBuildingChangeDay < 3 {
-			continue
+		// Attribution de la maison
+		homeBuildings := buildingGroups[com.HomeBuild]
+		if len(homeBuildings) > 0 {
+			index := e.RoundRobinIndices[com.HomeBuild] % len(homeBuildings)
+			home := homeBuildings[index]
+			if home != agent.Home {
+				agent.Home = home
+			}
+			e.RoundRobinIndices[com.HomeBuild] = (index + 1) % len(homeBuildings)
 		}
 
-		pos, ok := agent.GetCurrentPosition()
-		if !ok {
-			continue
+		// Attribution du travail
+		workType := professionToBuildingType(agent.Profession)
+		workBuildings := buildingGroups[workType]
+		if len(workBuildings) > 0 {
+			index := e.RoundRobinIndices[workType] % len(workBuildings)
+			work := workBuildings[index]
+			if work != agent.Work {
+				agent.Work = work
+			}
+			e.RoundRobinIndices[workType] = (index + 1) % len(workBuildings)
 		}
-
-		var newBuilding *com.Building
-
-		switch agent.Profession {
-		case com.Resident:
-			newBuilding = e.FindClosestBuildingByType(pos, com.HomeBuild)
-			if newBuilding != nil && newBuilding != agent.Home {
-				agent.Home = newBuilding
-				agent.LastBuildingChangeDay = currentDay
-			}
-		case com.Teacher:
-			newBuilding = e.FindClosestBuildingByType(pos, com.SchoolBuild)
-			if newBuilding != nil && newBuilding != agent.Work {
-				agent.Work = newBuilding
-				agent.LastBuildingChangeDay = currentDay
-			}
-		case com.Doctor:
-			newBuilding = e.FindClosestBuildingByType(pos, com.HospitalBuild)
-			if newBuilding != nil && newBuilding != agent.Work {
-				agent.Work = newBuilding
-				agent.LastBuildingChangeDay = currentDay
-			}
-		case com.Worker:
-			newBuilding = e.FindClosestBuildingByType(pos, com.FactoryBuild)
-			if newBuilding != nil && newBuilding != agent.Work {
-				agent.Work = newBuilding
-				agent.LastBuildingChangeDay = currentDay
-			}
-		}
+		fmt.Printf("Agent %s assigned Home: %s, Work: %s\n", agent.Id, agent.Home.Position, agent.Work.Position)
 	}
 }
 
-// Find the closest building of a specific building type
-func (e *Environnement) FindClosestBuildingByType(agentPos com.Position, bType com.BuildingType) *com.Building {
-	var closest *com.Building
-	minDist := 1_000_000_000
-
-	for _, b := range e.Buildings {
-		if b.Type != bType {
-			continue
-		}
-		dx := b.Position.X - agentPos.X
-		dy := b.Position.Y - agentPos.Y
-		dist := dx*dx + dy*dy
-		if dist < minDist {
-			minDist = dist
-			closest = b
-		}
+// Fonction utilitaire pour mapper profession → building type
+func professionToBuildingType(prof com.Profession) com.BuildingType {
+	switch prof {
+	case com.Teacher:
+		return com.SchoolBuild
+	case com.Doctor:
+		return com.HospitalBuild
+	case com.Worker:
+		return com.FactoryBuild
+	case com.Resident:
+		return com.HomeBuild
+	default:
+		return com.HomeBuild
 	}
-	return closest
 }

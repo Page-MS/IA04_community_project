@@ -75,8 +75,6 @@ type Agent struct {
 	GoingToWork bool
 	Alive       bool
 
-	LastBuildingChangeDay int
-
 	RandSource *rand.Rand
 }
 

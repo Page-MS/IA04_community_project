@@ -154,9 +154,13 @@ func (s *Simulation) handleSingleProposition() {
 			}
 			s.Environnement.AddBuilding(building)
 
-			// Update buildings for all agents
-			currentDay := s.Environnement.DayTimeClock.GetCurrentDay()
-			s.Environnement.UpdateBuildingsForAgents(currentDay)
+			// Update buildings for all agents **once per day at 10h**
+			currentHour := s.Environnement.DayTimeClock.GetCurrentHour()
+			fmt.Printf("Current hour: %d\n", currentHour)
+			if currentHour == 10 {
+				fmt.Println("Updating buildings for agents after proposition acceptance")
+				s.Environnement.UpdateBuildingsForAgents()
+			}
 
 			building.New = false
 
@@ -309,3 +313,4 @@ func (s *Simulation) ComputeAgentsSimilarity() float64 {
 	}
 	return totalSimilarity / float64(numComparisons)
 }
+
