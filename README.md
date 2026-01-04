@@ -58,7 +58,7 @@ IA04_community_project/
 
 # Conclusions 
 
-* La décision par consentement semble à grande échelle favoriser l’entre-soi (milieux sociaux, valeurs, etc). Ceci est observé par une similarité croissante des agents.
+* La décision par consentement semble à grande échelle favoriser l’entre-soi (milieux sociaux, valeurs, etc). Ceci est observé par une similarité croissante des agents et la disparition de professions.
 * Avoir une disproportion d’un groupe amène soit à pousser tout les autres à quitter la simulation soit à un effet “de bulle” auto-entretenant leur négativité les amenant eux à partir
 * Le système d’objections ne permet pas nécessairement de démocratie plus “directe” sans des instances de discussions, de médiation et de partage de savoirs
 
