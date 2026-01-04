@@ -29,6 +29,7 @@ type Simulation struct {
 	State              State
 	Environnement      *env.Environnement
 	PropositionCounter int
+	Propositions       []com.PropositionTurn
 	AgentsCounter      int
 	step               int
 	randSource         *rand.Rand
@@ -107,6 +108,7 @@ func (s *Simulation) handleSingleProposition() {
 	var iter int
 	var accepted bool
 
+	var objections = []com.Objection{}
 	for iter = 0; iter < maxIterations; iter++ {
 		agents := s.Environnement.GetAllAgents()
 
@@ -143,11 +145,20 @@ func (s *Simulation) handleSingleProposition() {
 		}
 
 		if firstObjection == nil {
+			accepted = true
+			s.Propositions = append(s.Propositions, com.PropositionTurn{
+				Proposition:     *current,
+				Objections:      objections,
+				Step:            s.step,
+				PropositionStep: s.PropositionCounter,
+			})
+
 			fmt.Printf("✅ Proposition %d accepted - no objections (iter %d)\n", current.Id, iter)
 			com.LogProposition(*current)
 
 			// Add the new building
 			building := &com.Building{
+				Id:       s.Environnement.GetNextBuildingID(),
 				Type:     current.BuildingType.Type,
 				Position: current.Coords,
 				New:      true,
@@ -164,7 +175,6 @@ func (s *Simulation) handleSingleProposition() {
 
 			building.New = false
 
-			accepted = true
 			for _, agent := range agents {
 				agent.ProcessThatPropositionWasAccepted()
 			}
@@ -180,6 +190,7 @@ func (s *Simulation) handleSingleProposition() {
 			break
 		}
 
+		objections = append(objections, *firstObjection)
 		current = &firstObjection.PropositionNouvelle
 	}
 
@@ -250,22 +261,24 @@ func (s *Simulation) MarshalJSON() ([]byte, error) {
 		return nil, err
 	}
 	return json.Marshal(struct {
-		State              State           `json:"state"`
-		Env                json.RawMessage `json:"env"`
-		PropositionCounter int             `json:"proposition_counter"`
-		Step               int             `json:"step"`
-		Similariy          float64         `json:"similarity"`
+		State              State                 `json:"state"`
+		Env                json.RawMessage       `json:"env"`
+		PropositionCounter int                   `json:"proposition_counter"`
+		Propositions       []com.PropositionTurn `json:"propositions"`
+		Step               int                   `json:"step"`
+		Similariy          float64               `json:"similarity"`
 	}{
 		State:              s.State,
 		Env:                env,
 		PropositionCounter: s.PropositionCounter,
+		Propositions:       s.Propositions,
 		Step:               s.step,
 		Similariy:          s.ComputeAgentsSimilarity(),
 	})
 }
 
+// Calculate similarity between two agents based on their traits
 func (s *Simulation) ComputeSimilarityBetweenAgents(agentA, agentB *com.Agent) float64 {
-	// Calculate similarity between two agents based on their traits
 	matchingTraits := 0
 	totalTraits := len(agentA.Traits)
 

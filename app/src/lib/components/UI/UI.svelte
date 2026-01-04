@@ -5,35 +5,49 @@
     import Timeline from "./Timeline.svelte";
     import SelectedCell from "./SelectedCell.svelte";
     import { fade } from "svelte/transition";
-    import DayTimeDisplay from "./DayTimeDisplay.svelte";
+    import GeneralInfo from "./GeneralInfo.svelte";
 
-    import type { Simu } from "$types";
+    import type { DifferenceMap, Simu } from "$types";
 
     type Props = {
         simu: Simu;
+        diffMap: DifferenceMap;
     };
-    let { simu }: Props = $props();
+    let { simu, diffMap }: Props = $props();
 
     let grid = $derived(simu.env.grid)
 </script>
 
-<DayTimeDisplay {simu} />
+<!-- Top left -->
+<GeneralInfo {diffMap} {simu} />
 
+<!-- Bottom row-->
+<Timeline {simu} />
+
+<!-- Top right -->
 {#if selectionStore.selected}
     <div
         transition:fade={{ duration: 100 }}
-        class="p-4 flex flex-col gap-4 text-gray-200 fixed top-4 bg-black/50 right-4 w-fit h-fit max-h-3/4 overflow-auto rounded-lg shadow-xl"
+        class={[
+            "p-4 flex flex-col gap-4 text-gray-200 fixed top-4 bg-black/50",
+            "right-4 w-fit h-fit max-h-3/4 overflow-auto rounded-lg shadow-xl"
+        ]}
     >
         {#if selectionStore.getSelectedAgent()}
-            <SelectedAgent
-                agent={selectionStore.getSelectedAgent()!}
-                pos={grid.agent_positions[
-                    selectionStore.getSelectedAgent()!.id
-                ]}
-            />
+            {@const agt = selectionStore.getSelectedAgent()}
+            {@const agent = simu.env.agents.find(a => a.id === agt?.id)}
+            {#if agent}
+                <SelectedAgent
+                    agent={agent}
+                    pos={grid.agent_positions[agent.id]}
+                />
+            {:else}
+                <div class="text-red-500">L'agent {agt?.name} a quitté la simulation</div>
+            {/if}
         {:else if selectionStore.getSelectedCell()}
-            {@const cell = grid.cells[selectionStore.getSelectedCell()!.y][selectionStore.getSelectedCell()!.x]}
-            <SelectedCell cell={cell} />
+            {@const { x, y } = selectionStore.getSelectedCell()!}
+            {@const cell = grid.cells[y][x]}
+            <SelectedCell {cell} />
         {/if}
         <button
             class={[
@@ -53,4 +67,3 @@
     </div>
 {/if}
 
-<Timeline {simu} />

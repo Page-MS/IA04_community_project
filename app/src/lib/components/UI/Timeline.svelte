@@ -7,7 +7,7 @@
     }
     let { simu }: Props = $props();
 
-    let paused = $state(false);
+    let paused = $state(simu.state === "paused");
 
     async function onclickPlayPause() {
         if (paused) {
@@ -21,9 +21,8 @@
 
 </script>
 <div class="flex shadow-xl justify-between items-center text-gray-400 p-2 fixed bottom-4 left-4 right-4 rounded-lg h-12 bg-black/50">
-    Timeline
-    (Step: {simu.step})
-    (Proposition number: {simu.proposition_counter})
+    Step: {simu.step}
+    Proposition: {simu.proposition_counter}
     <div class="flex gap-2 p-2">
         <StepBack strokeWidth={1} class="w-8 h-8" />
         <button class="cursor-pointer hover:text-white transition-colors duration-150" onclick={onclickPlayPause}>

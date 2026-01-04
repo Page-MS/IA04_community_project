@@ -1,6 +1,7 @@
 package common
 
 import (
+	"encoding/json"
 	"math/rand"
 )
 
@@ -17,6 +18,37 @@ type Proposition struct {
 	BuildingType Building
 	Kind         PropositionKind
 	Coords       Position
+}
+
+type PropositionTurn struct {
+	Step            int
+	PropositionStep int
+	Proposition     Proposition
+	Objections      []Objection
+}
+
+func (pt PropositionTurn) MarshalJSON() ([]byte, error) {
+	return json.Marshal(struct {
+		Proposition Proposition `json:"proposition"`
+		Objections  []Objection `json:"objections"`
+	}{
+		Proposition: pt.Proposition,
+		Objections:  pt.Objections,
+	})
+}
+
+func (p Proposition) MarshalJSON() ([]byte, error) {
+	return json.Marshal(struct {
+		Id           int             `json:"id"`
+		BuildingType Building        `json:"building_type"`
+		Kind         PropositionKind `json:"kind"`
+		Coords       Position        `json:"coords"`
+	}{
+		Id:           p.Id,
+		BuildingType: p.BuildingType,
+		Kind:         p.Kind,
+		Coords:       p.Coords,
+	})
 }
 
 func CreateRandomProposition(

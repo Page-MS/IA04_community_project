@@ -144,6 +144,8 @@ func (a *Agent) Decide(e EnvironnementForAgent) {
 			select {
 			case a.objectionCh <- a.objection:
 				// fmt.Printf("Agent %s sent objection\n", a.Id)
+
+			// ? Maybe change the default to a time.After ?
 			default:
 
 			}
