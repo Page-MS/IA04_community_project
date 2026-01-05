@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { PropositionTurn } from "$types";
     import { ChevronDown, ChevronUp, Building2, AlertTriangle, CheckCircle } from "lucide-svelte";
+    import { fade } from "svelte/transition";
 
     interface Props {
         propositions: PropositionTurn[];
@@ -44,6 +45,7 @@
                 {@const isExpanded = expandedId === prop.id}
 
                 <button
+                    in:fade
                     class={[
                         "text-left p-2 rounded-md transition-colors text-xs",
                         hasObjections 

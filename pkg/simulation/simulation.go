@@ -14,15 +14,17 @@ import (
 type State string
 
 const (
-	Running State = "running"
-	Paused  State = "paused"
-	Stopped State = "stopped"
+	Running               State = "running"
+	Paused                State = "paused"
+	Stopped               State = "stopped"
+	SteppingToProposition State = "stepping_to_proposition"
 )
 
 var AllStates = []State{
 	Running,
 	Paused,
 	Stopped,
+	SteppingToProposition,
 }
 
 type Simulation struct {
@@ -69,7 +71,7 @@ func (s *Simulation) handleAgentsLoop() {
 	defer ticker.Stop()
 
 	for range ticker.C {
-		if s.State != Running { // Handle pause/stop states
+		if s.State != Running && s.State != SteppingToProposition { // Handle pause/stop states
 			continue
 		}
 		for _, agent := range s.Environnement.Agents {
@@ -79,6 +81,9 @@ func (s *Simulation) handleAgentsLoop() {
 		s.step++
 		if s.step%3 == 0 && s.Environnement.DayTimeClock.IsDaytime() {
 			s.handleSingleProposition()
+			if s.State == SteppingToProposition {
+				s.State = Paused
+			}
 		}
 	}
 }
@@ -233,7 +238,8 @@ func (s *Simulation) Resume() {
 
 // Step steps through the simulation
 func (s *Simulation) Step() {
-	// Implementation for stepping through the simulation
+	s.State = SteppingToProposition
+	fmt.Println("Simulation stepping to next proposition.")
 }
 
 func (s *Simulation) GetState() State {

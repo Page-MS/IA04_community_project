@@ -117,7 +117,7 @@
         title="Configure simulation"
     >
         <Settings class="w-5 h-5" />
-        <span class="hidden sm:inline text-sm font-medium">Configure</span>
+        <span class="hidden sm:inline text-sm font-medium">Configurer</span>
     </button>
 
     <!-- Simulation Config Modal -->
