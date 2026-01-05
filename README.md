@@ -18,24 +18,39 @@ Les agents peuvent ainsi faire des objections. Ces dernières adviennent en fonc
 
 - Go ≥ 1.20  
 - Node.js ≥ 24  
-- pnpm is preferred over npm (`npm install -g pnpm`)
+- pnpm est préféré plutôt que npm (`npm install -g pnpm`)
 
 ---
 
 ## Lancer la simulation
 
-Il faut ouvrir **2 terminaux** :  
+Il faut ouvrir **2 terminaux**
 
-1. **Backend / Simulation** 
+### Frontend / Web App
+
+```bash
+cd app/
+pnpm install # or npm install
+pnpm run dev # or npm run dev
+```
+
+Ouvrir son navigateur à [http://localhost:5173]
+
+### Backend / Simulation
+
 ```bash
 go run cmd/main.go
 ```
-1. **Frontend / Web App** 
+
+### Ou sinon, Docker :)
+
+A la racine du projet
+
 ```bash
-cd app/
-pnpm install # or yarn/pnpm install
-pnpm run dev # or yarn dev / pnpm dev
+docker compose up
 ```
+
+Ouvrir son navigateur à [http://localhost:3000]
 
 ---
 
