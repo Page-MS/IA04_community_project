@@ -171,7 +171,7 @@
             <!-- Seed-->
             <div>
                 <label for="seed" class="text-xs text-gray-400">Random Seed (optional)</label>
-                <input id="seed" type="text" bind:value={params.seed}
+                <input id="seed" type="number" bind:value={params.seed}
                     class="w-full px-2 py-1.5 bg-black/40 border border-gray-600/50 rounded text-gray-200 text-sm" />
             </div>
 

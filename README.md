@@ -42,6 +42,8 @@ Ouvrir son navigateur à [http://localhost:5173]
 go run cmd/main.go
 ```
 
+Ou voir la version Print dans le terminal
+
 ### Ou sinon, Docker :)
 
 A la racine du projet
