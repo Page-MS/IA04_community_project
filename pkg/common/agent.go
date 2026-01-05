@@ -215,16 +215,20 @@ func (a *Agent) LeaveSimulation() {
 
 func (a *Agent) ProcessThatPropositionWasAccepted() {
 	a.AnnoyanceLevel += a.probabilityToMakeAnObjection
+	reductionFactor := 1.0
+	if a.NbAgentsPerçus < 10 {
+		reductionFactor = 1.0 / (1.0 + float64(a.NbAgentsPerçus))
+	}
 	switch {
 	case a.AnnoyanceLevel < 0.25:
 		a.Mood = Happy
-		a.AnnoyanceLevel *= 0.25
+		a.AnnoyanceLevel *= 0.25 * reductionFactor
 	case a.AnnoyanceLevel < 0.5:
 		a.Mood = Neutral
-		a.AnnoyanceLevel *= 0.5
+		a.AnnoyanceLevel *= 0.5 * reductionFactor
 	case a.AnnoyanceLevel < 0.75:
 		a.Mood = Sad
-		a.AnnoyanceLevel *= 0.9
+		a.AnnoyanceLevel *= 0.9 * reductionFactor
 	case a.AnnoyanceLevel >= 1:
 		a.LeaveSimulation()
 	default:
