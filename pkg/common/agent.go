@@ -376,9 +376,17 @@ func (a *Agent) decideObjection(proposition Proposition, e EnvironnementForAgent
 	// Create 10 new alternative propositions and pick the one with the lower objection score
 	for i := 0; i < 10; i++ {
 		newBuildingType := buildingTypes[a.RandSource.Intn(len(buildingTypes))]
+		width := e.GetWidth()
+		if width <= 0 {
+			width = 1
+		}
+		height := e.GetHeight()
+		if height <= 0 {
+			height = 1
+		}
 		newCoords := Position{
-			X: a.RandSource.Intn(e.GetWidth()),
-			Y: a.RandSource.Intn(e.GetHeight()),
+			X: a.RandSource.Intn(width),
+			Y: a.RandSource.Intn(height),
 		}
 		newProp := Proposition{
 			Id:           proposition.Id,
