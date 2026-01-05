@@ -2,8 +2,10 @@ package simulation
 
 import (
 	com "IA04/simulation/pkg/common"
+	"IA04/simulation/pkg/common/consts"
 	"IA04/simulation/pkg/grid"
 	"encoding/json"
+	"fmt"
 )
 
 type Environnement struct {
@@ -11,16 +13,22 @@ type Environnement struct {
 	Agents       []*com.Agent
 	Buildings    []*com.Building // All buildings in the environment
 	DayTimeClock *com.DayTimeClock
+
+	// Pour round-robin
+	RoundRobinIndices map[com.BuildingType]int
+
 }
 
 func NewEnvironnement(width, height int) *Environnement {
 	g := grid.NewGrid(width, height)
-	c := com.NewDayTimeClock(com.HourInterval)
+	g.Start()
+	c := com.NewDayTimeClock(consts.HourInterval)
 	return &Environnement{
 		Grid:         &g,
 		DayTimeClock: c,
 		Agents:       []*com.Agent{},
 		Buildings:    []*com.Building{},
+		RoundRobinIndices: make(map[com.BuildingType]int),
 	}
 }
 
@@ -70,6 +78,10 @@ func (e *Environnement) GetAllAgents() []*com.Agent {
 	return e.Agents
 }
 
+func (e *Environnement) CountAgents() int {
+	return len(e.Agents)
+}
+
 // Indique tout les agents sur une case
 func (e *Environnement) GetAgentsAtPosition(pos com.Position) []*com.Agent {
 	cell, ok := e.Grid.GetCell(pos)
@@ -78,12 +90,41 @@ func (e *Environnement) GetAgentsAtPosition(pos com.Position) []*com.Agent {
 	}
 	return nil
 }
+
+// Check if there is no building (except trees) at the given position
 func NoBuildingAtPos(env *Environnement, pos com.Position) bool {
 	cell, ok := env.Grid.GetCell(pos)
 	if !ok {
 		return false
 	}
-	return cell.GetBuilding() == nil
+	// If it's a tree it's considered free
+	build := cell.GetBuilding()
+	if build == nil || build.Type == com.TreeBuild {
+		return true
+	}
+	return false
+}
+
+// Check if there is a tree at the given position
+func (e *Environnement) TreeAtPos(pos com.Position) bool {
+	cell, ok := e.Grid.GetCell(pos)
+	if !ok {
+		return false
+	}
+	if cell.GetBuilding() != nil && cell.GetBuilding().Type == com.TreeBuild {
+		return true
+	}
+	return false
+}
+
+func (e *Environnement) GetNextBuildingID() int {
+	maxID := 0
+	for _, b := range e.Buildings {
+		if b.Id > maxID {
+			maxID = b.Id
+		}
+	}
+	return maxID + 1
 }
 
 /** Building management methods **/
@@ -154,4 +195,118 @@ func (env *Environnement) MarshalJSON() ([]byte, error) {
 			Hour:  env.DayTimeClock.GetCurrentHour(),
 		},
 	})
+}
+
+func (e *Environnement) RemoveDeadAgents() {
+	alive := make([]*com.Agent, 0)
+
+	for _, a := range e.Agents {
+		if a.Alive {
+			alive = append(alive, a)
+		} else {
+			// retirer de la grille
+			if pos, ok := e.Grid.GetAgentPosition(a); ok {
+				e.Grid.RemoveAgentFromCell(pos, a)
+			}
+		}
+	}
+
+	e.Agents = alive
+}
+
+func (e *Environnement) CountAgentsForBuilding(b *com.Building) int {
+	count := 0
+	for _, a := range e.Agents {
+		if !a.Alive {
+			continue
+		}
+		if a.Home == b || a.Work == b {
+			count++
+		}
+	}
+	return count
+}
+
+func (e *Environnement) RemoveEmptyBuildings() {
+	remaining := make([]*com.Building, 0)
+
+	for _, b := range e.Buildings {
+		if e.CountAgentsForBuilding(b) > 0 || b.New || b.Type == com.TreeBuild {
+			remaining = append(remaining, b)
+		} else {
+			e.Grid.RemoveBuildingFromCell(b.Position)
+			// fmt.Printf("🏚️ Building removed at %v\n", b.Position)
+		}
+	}
+
+	e.Buildings = remaining
+}
+
+
+
+// Retourne tous les bâtiments d'un type donné
+func (e *Environnement) GetBuildingsByType(bType com.BuildingType) []*com.Building {
+	builds := []*com.Building{}
+	for _, b := range e.Buildings {
+		if b.Type == bType {
+			builds = append(builds, b)
+		}
+	}
+	return builds
+}
+
+// Mise à jour des bâtiments avec round-robin 
+func (e *Environnement) UpdateBuildingsForAgents() {
+	// Group buildings par type
+	buildingGroups := make(map[com.BuildingType][]*com.Building)
+	for _, b := range e.Buildings {
+		buildingGroups[b.Type] = append(buildingGroups[b.Type], b)
+	}
+
+	for _, agent := range e.Agents {
+		if !agent.Alive {
+			continue
+		}
+		
+
+		// Attribution de la maison
+		homeBuildings := buildingGroups[com.HomeBuild]
+		if len(homeBuildings) > 0 {
+			index := e.RoundRobinIndices[com.HomeBuild] % len(homeBuildings)
+			home := homeBuildings[index]
+			if home != agent.Home {
+				agent.Home = home
+			}
+			e.RoundRobinIndices[com.HomeBuild] = (index + 1) % len(homeBuildings)
+		}
+
+		// Attribution du travail
+		workType := professionToBuildingType(agent.Profession)
+		workBuildings := buildingGroups[workType]
+		if len(workBuildings) > 0 {
+			index := e.RoundRobinIndices[workType] % len(workBuildings)
+			work := workBuildings[index]
+			if work != agent.Work {
+				agent.Work = work
+			}
+			e.RoundRobinIndices[workType] = (index + 1) % len(workBuildings)
+		}
+		fmt.Printf("Agent %s assigned Home: %s, Work: %s\n", agent.Id, agent.Home.Position, agent.Work.Position)
+	}
+}
+
+// Fonction utilitaire pour mapper profession → building type
+func professionToBuildingType(prof com.Profession) com.BuildingType {
+	switch prof {
+	case com.Teacher:
+		return com.SchoolBuild
+	case com.Doctor:
+		return com.HospitalBuild
+	case com.Worker:
+		return com.FactoryBuild
+	case com.Resident:
+		return com.HomeBuild
+	default:
+		return com.HomeBuild
+	}
 }

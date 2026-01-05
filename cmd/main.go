@@ -1,149 +1,38 @@
 package main
 
 import (
-	com "IA04/simulation/pkg/common"
-	"IA04/simulation/pkg/front"
-	sim "IA04/simulation/pkg/simulation"
+	"IA04/simulation/pkg/builder"
+	"IA04/simulation/pkg/front/printer"
+	"IA04/simulation/pkg/front/server"
 	"fmt"
-	"math/rand"
-	"time"
 )
 
 func main() {
+	// Create simulation using the builder with default configuration
+	// You can also use: QuickTestConfig(), SmallTestConfig(), BalancedConfig(), or LargeScaleConfig()
+	config := builder.DefaultConfig()
+	simu := builder.NewBuilder(config).Build()
 
-	simu := CreateSimulation()
+	newCreationChan := make(chan builder.SimulationConfig)
+	// Start server
+	srv := server.New(simu, newCreationChan)
+	go srv.Start()
+	// Start printer
+	prt := printer.New(simu)
+	go prt.Start()
 
-	// server
-	bridge := front.NewInteractionBridge(simu)
-	server := front.NewServer(bridge)
-	go server.Start()
-
-	// printer
-	printer := front.NewPrinter(bridge)
-	go printer.Start()
-
-	// Start all agents managed by the simulation
-	fmt.Println("Starting simulation...")
-	simu.Start()
-	for simu.GetState() != sim.Stopped {
-		time.Sleep(100 * time.Millisecond)
-	}
+	// Listen for new simulation creation requests
+	func() {
+		// Start simulation
+		fmt.Println("Starting simulation...")
+		simu.Start()
+		for config := range newCreationChan {
+			simu.Stop()
+			simu = builder.NewBuilder(config).Build()
+			srv.SetSimulation(simu)
+			prt.SetSimulation(simu)
+			go simu.Start()
+		}
+	}()
 	fmt.Println("Simulation ended.")
-}
-
-func CreateSimulation() *sim.Simulation {
-	simu := sim.NewSimulation(15, 15)
-
-	buildings := CreateInitialBuildings(simu)
-	// Add buildings to the simulation
-	for _, bld := range buildings {
-		simu.Environnement.AddBuilding(bld)
-	}
-
-	agents := CreateNAgents(simu, 200)
-
-	// Add agents to the simulation
-	for _, agt := range agents {
-		simu.Environnement.AddAgent(agt, com.Position{X: 0, Y: 0})
-	}
-
-	return simu
-}
-
-func CreateInitialBuildings(simu *sim.Simulation) []*com.Building {
-	buildings := []*com.Building{}
-
-	buildings = append(buildings, &com.Building{
-		Type:     com.FactoryBuild,
-		Position: com.Position{X: 0, Y: 0},
-	})
-	buildings = append(buildings, &com.Building{
-		Type:     com.HomeBuild,
-		Position: com.Position{X: 3, Y: 6},
-	})
-	buildings = append(buildings, &com.Building{
-		Type:     com.HospitalBuild,
-		Position: com.Position{X: 8, Y: 9},
-	})
-	buildings = append(buildings, &com.Building{
-		Type:     com.SchoolBuild,
-		Position: com.Position{X: 10, Y: 10},
-	})
-	buildings = append(buildings, &com.Building{
-		Type:     com.HomeBuild,
-		Position: com.Position{X: 7, Y: 5},
-	})
-
-	return buildings
-}
-
-func CreateNAgents(simu *sim.Simulation, nbAgent int) []*com.Agent {
-	agents := make([]*com.Agent, 0)
-
-	// Récupérer tous les bâtiments
-	var homes, factories, schools, hospitals []*com.Building
-	// TODO: check if no empty building lists
-	for _, b := range simu.Environnement.Buildings {
-		switch b.Type {
-		case com.HomeBuild:
-			homes = append(homes, b)
-		case com.FactoryBuild:
-			factories = append(factories, b)
-		case com.SchoolBuild:
-			schools = append(schools, b)
-		case com.HospitalBuild:
-			hospitals = append(hospitals, b)
-		}
-	}
-
-	// Create Residents
-	created := generateAgents(nbAgent/4, com.Resident, getRandomTraitSubset(), homes, factories)
-	agents = append(agents, created...)
-	fmt.Printf("Created %d %s agents\n", len(created), com.Resident)
-
-	// Create Teachers
-	created = generateAgents(nbAgent/4, com.Teacher, getRandomTraitSubset(), homes, schools)
-	agents = append(agents, created...)
-	fmt.Printf("Created %d %s agents\n", len(created), com.Teacher)
-
-	// Create Doctors
-	created = generateAgents(nbAgent/4, com.Doctor, getRandomTraitSubset(), homes, hospitals)
-	agents = append(agents, created...)
-	fmt.Printf("Created %d %s agents\n", len(created), com.Doctor)
-
-	// Create Workers
-	created = generateAgents(nbAgent/4, com.Worker, getRandomTraitSubset(), homes, factories)
-	agents = append(agents, created...)
-	fmt.Printf("Created %d %s agents\n", len(created), com.Worker)
-
-	return agents
-}
-
-func getRandomTraitSubset() []com.Trait {
-	// We remove a trait randomly for each job to increase corelation of opinions between same-job agents
-	numTraits := rand.Intn(len(com.AllTraits)) + 1 // At least one trait
-	perm := rand.Perm(len(com.AllTraits))
-	traits := make([]com.Trait, 0, numTraits)
-	for i := range numTraits {
-		traits = append(traits, com.AllTraits[perm[i]])
-	}
-	return traits
-}
-
-func generateAgents(n int, profession com.Profession, traits []com.Trait, homes, work []*com.Building) []*com.Agent {
-	agents := make([]*com.Agent, 0, n)
-	for i := range n {
-		agent := &com.Agent{
-			Id:          com.AgentId(fmt.Sprintf("agt_%s_%d", profession, i+1)),
-			Name:        fmt.Sprintf("Agt %s %d", profession, i+1),
-			Traits:      traits,
-			Profession:  profession,
-			Home:        homes[i%len(homes)],
-			Work:        work[i%len(work)],
-			GoingToWork: true,
-		}
-		agents = append(agents, agent)
-	}
-
-	return agents
 }

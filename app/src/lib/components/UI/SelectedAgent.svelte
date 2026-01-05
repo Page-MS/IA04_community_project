@@ -12,7 +12,8 @@
     <div><strong>Nom:</strong> {agent.name}</div>
     <div><strong>ID:</strong> {agent.id}</div>
     <div><strong>Profession:</strong> {agent.profession}</div>
-    <div><strong>Niveau de gêne:</strong> { Number(agent.annoyance_level).toFixed(2) || 0}</div>
+    <div>
+        <strong>Niveau de gêne:</strong> { !isNaN(Number(agent.annoyance_level)) ? Number(agent.annoyance_level).toFixed(2) : 0}</div>
     <div>
         <strong>Position:</strong> ({pos.x.toFixed(2)}, {pos.y.toFixed(2)})
     </div>

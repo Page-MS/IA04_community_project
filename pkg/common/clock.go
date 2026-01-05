@@ -87,6 +87,12 @@ func (c *DayTimeClock) GetCurrentHour() int {
 	return c.Hour
 }
 
+func (c *DayTimeClock) IsDaytime() bool {
+	c.RLock()
+	defer c.RUnlock()
+	return c.Hour >= 6 && c.Hour < 18
+}
+
 func (c *DayTimeClock) PhaseName() string {
 	c.RLock()
 	defer c.RUnlock()
@@ -113,4 +119,10 @@ func (c *DayTimeClock) IsWeekend() bool {
 	c.RLock()
 	defer c.RUnlock()
 	return c.Day == 5 || c.Day == 6
+}
+
+func (c *DayTimeClock) GetCurrentDay() int {
+	c.RLock()
+	defer c.RUnlock()
+	return c.Day
 }

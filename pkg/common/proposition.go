@@ -1,7 +1,7 @@
 package common
 
 import (
-	"fmt"
+	"encoding/json"
 	"math/rand"
 )
 
@@ -20,24 +20,67 @@ type Proposition struct {
 	Coords       Position
 }
 
-func CreateRandomProposition(id int, env EnvironnementForAgent) Proposition {
-	//select a building type randomly
-	buildingType := []BuildingType{SchoolBuild, HospitalBuild, FactoryBuild, HomeBuild}
-	randIndex := rand.Intn(len(buildingType))
-	selectedType := buildingType[randIndex]
+type PropositionTurn struct {
+	Step            int
+	PropositionStep int
+	Proposition     Proposition
+	Objections      []Objection
+}
 
-	//select random coordinates
-	x := rand.Intn(env.GetWidth())  // assuming grid width is 20
-	y := rand.Intn(env.GetHeight()) // assuming grid height is 20
-	for !env.IsSpotFree(Position{X: x, Y: y}) {
-		x = rand.Intn(env.GetWidth())
-		y = rand.Intn(env.GetHeight())
+func (pt PropositionTurn) MarshalJSON() ([]byte, error) {
+	return json.Marshal(struct {
+		Proposition Proposition `json:"proposition"`
+		Objections  []Objection `json:"objections"`
+	}{
+		Proposition: pt.Proposition,
+		Objections:  pt.Objections,
+	})
+}
+
+func (p Proposition) MarshalJSON() ([]byte, error) {
+	return json.Marshal(struct {
+		Id           int             `json:"id"`
+		BuildingType Building        `json:"building_type"`
+		Kind         PropositionKind `json:"kind"`
+		Coords       Position        `json:"coords"`
+	}{
+		Id:           p.Id,
+		BuildingType: p.BuildingType,
+		Kind:         p.Kind,
+		Coords:       p.Coords,
+	})
+}
+
+func CreateRandomProposition(
+	id int,
+	env EnvironnementForAgent,
+	clock *DayTimeClock,
+	randSource *rand.Rand,
+) *Proposition {
+	// Only create propositions during daytime (6 AM to 6 PM)
+	if !clock.IsDaytime() {
+		return nil
 	}
-	return Proposition{
+
+	// Randomly select a building type
+	buildingTypes := []BuildingType{SchoolBuild, HospitalBuild, FactoryBuild, HomeBuild}
+	selectedType := buildingTypes[randSource.Intn(len(buildingTypes))]
+
+	// Randomly select free coordinates
+	x := randSource.Intn(env.GetWidth())
+	y := randSource.Intn(env.GetHeight())
+	for !env.IsSpotFree(Position{X: x, Y: y}) {
+		x = randSource.Intn(env.GetWidth())
+		y = randSource.Intn(env.GetHeight())
+	}
+
+	// Return the new proposition
+	return &Proposition{
 		Id: id,
 		BuildingType: Building{
 			Type:     selectedType,
 			Position: Position{X: x, Y: y},
+			New:      true,
 		},
 		Kind:   PropositionKindBuild,
 		Coords: Position{X: x, Y: y},
@@ -45,6 +88,6 @@ func CreateRandomProposition(id int, env EnvironnementForAgent) Proposition {
 }
 
 func LogProposition(p Proposition) {
-	fmt.Printf("Proposition(Id: %d, Kind: %v, BuildingType: %s, Coords: (%d,%d))\n",
-		p.Id, p.Kind, string(p.BuildingType.Type), p.Coords.X, p.Coords.Y)
+	// fmt.Printf("Proposition(Id: %d, Kind: %v, BuildingType: %s, Coords: (%d,%d))\n",
+	// 	p.Id, p.Kind, string(p.BuildingType.Type), p.Coords.X, p.Coords.Y)
 }
